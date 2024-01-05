@@ -71,10 +71,17 @@ public class WorklistFieldBuilder implements Serializable
 			protected void onComponentTag(ComponentTag tag)
 				{
 				super.onComponentTag(tag);
+				//System.out.println("^^^^^^^HERE is item get sample name:" + item.getSampleName());
 				//System.out.println("here is item sample type and item sample name:" + item.getSampleType() + " " + item.getSampleName());
 				if (item.getSampleType().contains("Injection - Solvent Blank"))					
-					item.setSampleType("Solvent Blank (CS00000SB)");
-				String displayTitle = assembleStyleTag(item, true);
+					item.setSampleType("Solvent Blank (CS00000SB)");				String displayTitle = assembleStyleTag(item, true);
+				// issue 315
+				if (item.getGroup() != null)
+					{
+					//System.out.println("here is item get sample name:" + item.getSampleName() + " " + item.getShortSampleName());
+					if (item.getGroup().getParent().getIsExtraVial() && item.getSampleName().contains("Extra Vial")  )
+						displayTitle = displayTitle + "; border: 2px dotted;";	
+					}     				
 				tag.put("style", displayTitle);
 				if (!(item == null || item.getSampleType().trim().startsWith("Unknown")))
 					tag.put("title", item.getSampleType());
@@ -227,7 +234,7 @@ public class WorklistFieldBuilder implements Serializable
 			style += decorateAsDeleted(item);
 
 		style += shadeBackground(item);
-
+        
 		return style;
 		}
 
@@ -250,6 +257,8 @@ public class WorklistFieldBuilder implements Serializable
 	{     
 	String style = "background :";
 	String name = item.getSampleType().trim();
+	//if (item.getGroup() != null)   
+	//	System.out.println("HERE is extra vile:" + item.getGroup().getParent().getIsExtraVial() + " master pool:" + item.getGroup().getParent().getPoolTypeA());
 //	if (item.getSampleType().contains("Blank"))
 //		style += "#CEF7E8";  
 	if (item.getSampleType().contains("Pooled Plasma"))
@@ -258,7 +267,7 @@ public class WorklistFieldBuilder implements Serializable
 		style += "#CBE3F6";  
 	else if (item.getSampleType().contains("Test Pool"))
 		style += "#D9F6CB";  
-	else if (item.getSampleType().contains("Neat Blank"))
+	else if (item.getSampleType().contains("Neat Blank"))    
 		style += "#CEF7E8";    
 	// issue 255
 	else if (item.getSampleType().contains("Process Blank") || item.getSampleType().contains("Injection - Process Blank"))

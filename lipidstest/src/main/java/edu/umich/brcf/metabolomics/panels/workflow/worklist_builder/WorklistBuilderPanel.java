@@ -72,6 +72,7 @@ public class WorklistBuilderPanel extends Panel
     AjaxCheckBox randomizationTypeBox ;
     AjaxCheckBox changeDefaultInjVolumeBox ;
     AjaxCheckBox change96WellBox ;
+    public AjaxCheckBox extraVialBox ;
     WorklistBuilderPanel worklistBuilder = this;
     public List <String> workListDataW = new ArrayList <String> ();
     WorklistBuilderPanel wp = this;
@@ -359,6 +360,7 @@ public class WorklistBuilderPanel extends Panel
 			containerDefault.add(selectedModeDrop = buildModeDropdown("selectedModeDrop"));
 			containerDefault.add(buildPlatePosDropdown("startPos", "startPos"));
 			containerDefault.add(buildPlatePosDropdown("endPos", "endPos"));
+			containerDefault.add(extraVialBox = buildExtraVial ("extraVial"));
 			containerDefault.add(startPlateDrop = buildStartPlateDropDown("selectedStartPlateDropDown"));
 			containerDefault.add(startSequenceFld = buildStartSequenceFld("startSequence"));//issue 166			
 			containerDefault.add(randomizationTypeBox = buildRandomizeByPlate("randomizeByPlate"));// issue 416
@@ -371,7 +373,7 @@ public class WorklistBuilderPanel extends Panel
 			containerDefault.add(dateFld = buildDateField("runDate"));
 			dateFld.setRequired(true);
 			add(containerDefault);
-			containerDefault.setOutputMarkupId(true);
+			containerDefault.setOutputMarkupId(true);    
 			
 			// Agilent
 			add(agPanel = buildAgilentPanel("worklist_ag"));
@@ -462,12 +464,16 @@ public class WorklistBuilderPanel extends Panel
 							controlsVisible = true; samplesVisible = false; groupsVisible = false;
 							addControlsPanel.controlGroupsList = worklist.getControlGroupsList();
 							// issue 212
+							//worklist.setIsExtraVial(false); // issue 315
 							target.add(change96WellBox);
+							//target.add(extraVialBox);
 							break;
 					
 						case "samples" : 
 							controlsVisible = false; samplesVisible = true; groupsVisible = false; 
 							addControlsPanel.controlGroupsList = worklist.getControlGroupsList();					
+							//worklist.setIsExtraVial(false); // issue 315
+							//target.add(extraVialBox);
 							target.add(change96WellBox);
 							break;
 							
@@ -577,6 +583,28 @@ public class WorklistBuilderPanel extends Panel
 				    }	
 			    };
 				box.add(this.buildStandardFormComponentUpdateBehavior("change", "update96Well"));
+				
+				return box;
+		    }
+		
+		// issue 315
+		protected AjaxCheckBox buildExtraVial(String id)
+		    {
+		    AjaxCheckBox box = new AjaxCheckBox(id, new PropertyModel(worklist, "isExtraVial"))
+			    {
+			    @Override
+			    public void onUpdate(AjaxRequestTarget target)
+				    {
+				    }
+			    
+			    // issue 315
+				@Override
+				public boolean isEnabled() 
+				    { 
+					return  worklist.getSelectedMode().contains("Positive + Negative") && !worklist.getIs96Well() && addGroupsPanel.poolSpacingA > 0 && worklist.getOpenForUpdates() ;
+				    }	
+			    };
+				box.add(this.buildStandardFormComponentUpdateBehavior("change", "updateIsExtraVial"));
 				
 				return box;
 		    }
@@ -902,6 +930,11 @@ public class WorklistBuilderPanel extends Panel
 							{
 						// issue 212
 							case "update96Well" :
+								//issue 315 
+								if (worklist.getIs96Well())
+									worklist.setIsExtraVial(false);
+
+								
 								List <WorklistItemSimple> tWI = new ArrayList <WorklistItemSimple> ();	
 								for (WorklistItemSimple wi : worklist.getItems())
 					        		{
@@ -938,6 +971,7 @@ public class WorklistBuilderPanel extends Panel
 								target.add(addGroupsPanel.numberInjectionsDropSB);
 								target.add(controlsVisibleButton);	
 								target.add(agPanel);
+								target.add(extraVialBox); // issue 315
 								// issue 255
 								target.add(addGroupsPanel.numberInjectionsDropPB);
 								try 
@@ -946,10 +980,7 @@ public class WorklistBuilderPanel extends Panel
 									plateListHandler.updatePlatePositionsForAgilent(worklist);
 									worklist.rebuildEverything();  // issue 212						
 									if (worklist.getIs96Well())
-										{
-								
 										plateListHandler.check96WellsUpdate(worklist.getItems());
-										}
 									} 
 								
 								catch (METWorksException e1) 
@@ -1128,11 +1159,35 @@ public class WorklistBuilderPanel extends Panel
 									worklist.updateOutputFileNames();
 								agPanel.updateIddaList();
 							    target.add(agPanel.textAreaIdda);
+							    if (worklist.getSelectedMode().contains("Positive + Negative"))
+							    	extraVialBox.setEnabled(true);
+							    else
+							    	extraVialBox.setEnabled(false);
+							    worklist.setIsExtraVial(extraVialBox.isEnabled());
+							    target.add(extraVialBox);
+						
 								break;
 							case "updateForPlatePos":
 								agPanel.updateIddaList();
 							    target.add(agPanel.textAreaIdda);
 								break;
+							case "updateIsExtraVial" :
+								// issue 315
+								/* if (! worklist.getIsExtraVial())
+									{
+									for (Map.Entry<String, String> entry : worklist.getControlsMovedMap().entrySet()) 
+										{
+										   if (entry.getKey().contains("ExtraVial"))
+									   			{
+											    worklist.getControlsMovedMap().remove(entry.getKey());
+											   
+											    break;
+										   		}
+										}
+									}*/
+								   worklist.getControlsMovedMap().clear();
+								   target.appendJavaScript(StringUtils.makeAlertMessage("Please make sure to hit Update Controls to see the proper changes"));
+							    break;
 							}
 						
 						updatePage(target);
@@ -1164,6 +1219,7 @@ public class WorklistBuilderPanel extends Panel
 			target.add(startPlateDrop); // issue 153
 			target.add(startSequenceFld);// issue 166
 			target.add(changeDefaultInjVolumeBox);// issue 179
+			target.add(extraVialBox); // issue 315
 			}
 
 		//issue 348

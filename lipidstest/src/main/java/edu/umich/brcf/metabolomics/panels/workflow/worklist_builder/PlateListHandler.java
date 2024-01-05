@@ -32,9 +32,12 @@ public class PlateListHandler implements Serializable
 	boolean bothChearAndInjection = false;
 	int vStandards, vNextIdx ;
 	int nRows, nCols, nPositions;
+	boolean alreadyInExtraVial = false;
+	String positionExtraVialMoved = "";
 	String startPos = "A1", endPos = "A1";
 	Integer startIdx = 0, endIdx = 95;
 	Boolean useCarousel = false;
+	boolean spaceForExtraVial = false;
 	int startOfStandards = 85;
 	int startOfOtherControls = 72;
 	private int nPlates = 1;
@@ -179,18 +182,82 @@ public class PlateListHandler implements Serializable
 			}
 		return rowLabel;
 		}
-	
 
+	// issue 315
+	
+	   public String grabPosExtraVialMoved (Map<String, String> movedMap)
+	       {
+		   for (Map.Entry<String, String> entry : movedMap.entrySet()) 
+		       {
+			   if (entry.getKey().toString().contains("ExtraVial"))
+				   return entry.getValue().toString();
+			   
+			   }
+            return null;
+	       }
+   
 		private List<WorklistItemSimple> buildSpacedSortedListOriginal (List <WorklistItemSimple> uniqueItems)
 			{
 			int itemsAdded = 0, j = 0, whatPlate = 1;
+	    	boolean hasExtraVialMoved = false;
+			int extraVialCalcit = -1;
+			String sampleNameExtraVial = "";
+			String sampleTypeExtraVial = "";
+			WorklistGroup groupExtraVial = null;
+			String shortSampleNameExtraVial = "";
+			String strPoolA = "";
+			boolean bothQCMP = false;
+			int reservedPlaceExtraVial = -1;
+
+	    	if (uniqueItems.size() > 0  && uniqueItems.get(0).getGroup() != null && uniqueItems.get(0).getGroup().getParent()  != null)
+	    		{	
+	    		strPoolA = uniqueItems.get(0).getGroup().getParent().getPoolTypeA();
+	    		bothQCMP = uniqueItems.get(0).getGroup().getParent().getBothQCMPandMP();
+	    		positionExtraVialMoved = grabPosExtraVialMoved (uniqueItems.get(0).getGroup().getParent().controlsMovedMap);
+	    		String currPlate1 = "";
+	    		if (  ! StringUtils.isEmptyOrNull (positionExtraVialMoved))        			
+	    		    {
+	    			String samplePos = positionExtraVialMoved;
+					if (!(samplePos == null || "".equals(samplePos)))
+						{
+						String [] tokens = samplePos.split("-");
+						if (tokens.length > 1) 
+							{
+							samplePos = tokens[1];
+							currPlate1 = tokens[0];    
+							}
+						}	   	
+					extraVialCalcit = calcNumericalPositionOriginal(samplePos, currPlate1);
+	    		    }
+	    		else   
+	    			{
+	    			extraVialCalcit = -1;
+	    			}
+	    	    }
+	    		
+			// issue 315 
+			WorklistItemSimple extraVial = new WorklistItemSimple();
+			
 			String lastPlate = null, currPlate = null;			 
 			Collections.sort(uniqueItems, new WorklistItemSimpleByPlatePosComparator());
 			List<WorklistItemSimple> spacedList = new ArrayList<WorklistItemSimple>();
+			alreadyInExtraVial = false;
 			while (itemsAdded < uniqueItems.size())
 				{
-				WorklistItemSimple item = uniqueItems.get(itemsAdded);
 				
+				WorklistItemSimple item = uniqueItems.get(itemsAdded);
+				if (!StringUtils.isNullOrEmpty(strPoolA))
+					{
+					if (item.getSampleName().contains(strPoolA))
+						{
+						String addQCMP = bothQCMP ? " CS000QCMP" :"";
+						sampleNameExtraVial = item.getSampleName()  + addQCMP + " Extra Vial";
+						sampleTypeExtraVial = item.getSampleType();;
+						groupExtraVial = item.getGroup();
+						shortSampleNameExtraVial = item.getSampleName() + addQCMP +  " Extra Vial";;
+						}
+					
+					}
 				String samplePos = item.getSamplePosition();
 				if (!(samplePos == null || "".equals(samplePos)))
 					{
@@ -198,29 +265,117 @@ public class PlateListHandler implements Serializable
 					if (tokens.length > 1) 
 						{
 						samplePos = tokens[1];
-				        currPlate = tokens[0];
+				        currPlate = tokens[0];    
 						}
 					}		
 				int calcit = calcNumericalPositionOriginal(samplePos, currPlate);
-				if (calcit == j)
-					spacedList.add(uniqueItems.get(itemsAdded++));
-				else
-				    {
-					while (j < calcit)					
+				/////// issue 315
+				
+				try
+					{
+					if (calcit == j    && item.getGroup() != null && !StringUtils.isEmptyOrNull(item.getSampleName()) && !StringUtils.isEmptyOrNull(item.getGroup().getParent().getPoolTypeA() )  &&  (!(item.getGroup().getParent().getIsExtraVial() && item.getSampleName().contains(item.getGroup().getParent().getPoolTypeA()   ))))
+						spacedList.add(uniqueItems.get(itemsAdded++));
+					else if (calcit == j  && (item.getGroup().getParent().getIsExtraVial() && item.getSampleName().contains(item.getGroup().getParent().getPoolTypeA()   )))   
 						{
-						spacedList.add(new WorklistItemSimple());
-						j++;
-						}
-					spacedList.add(uniqueItems.get(itemsAdded++)); 
-					} 
+						if (extraVialCalcit  == -1)  
+					    	{   
+					    	spacedList.add(uniqueItems.get(itemsAdded++));
+							spacedList.add(   new WorklistItemSimple()    );
+							String addQCMP = bothQCMP ? " CS000QCMP" :"";
+							sampleNameExtraVial = spacedList.get(itemsAdded-1).getSampleName() + addQCMP +" Extra Vial";
+							sampleTypeExtraVial = spacedList.get(itemsAdded-1).getSampleType();
+							groupExtraVial = spacedList.get(itemsAdded-1).getGroup();
+							shortSampleNameExtraVial = spacedList.get(itemsAdded-1).getShortSampleName();
+							spacedList.get(itemsAdded).setSampleName(sampleNameExtraVial);
+							spacedList.get(itemsAdded).setSampleType(sampleTypeExtraVial);
+							spacedList.get(itemsAdded).setShortSampleName(sampleNameExtraVial);
+							spacedList.get(itemsAdded).setGroup(groupExtraVial);
+							reservedPlaceExtraVial = itemsAdded;
+							j++; 
+							alreadyInExtraVial = true;
+					    	}
+					    else 
+					    	{
+					    	spacedList.add(uniqueItems.get(itemsAdded++));
+					    	if (StringUtils.isNullOrEmpty(sampleNameExtraVial) )
+					    		{
+					    		String addQCMP = bothQCMP ? " CS000QCMP" :"";
+						    	sampleNameExtraVial = spacedList.get(itemsAdded-1).getSampleName() + addQCMP +  " Extra Vial";
+								sampleTypeExtraVial = spacedList.get(itemsAdded-1).getSampleType();
+								groupExtraVial = spacedList.get(itemsAdded-1).getGroup();
+								shortSampleNameExtraVial = spacedList.get(itemsAdded-1).getShortSampleName();
+					    		}
+					    	}
+						}      
+						
+					                                               
+					else
+					    {
+						while (j < calcit)					
+							{
+							spacedList.add(new WorklistItemSimple());
+							j++;
+							}
+						spacedList.add(uniqueItems.get(itemsAdded++));
+						
+						//// issue 315 handle EX01368 and EX01369
+						 if (item.getGroup().getParent().getIsExtraVial() && item.getSampleName().contains(item.getGroup().getParent().getPoolTypeA() ) 
+							&&	!alreadyInExtraVial && StringUtils.isEmptyOrNull(positionExtraVialMoved))
+						    { 
+							WorklistItemSimple ws = new WorklistItemSimple();
+							ws.setSampleName(sampleNameExtraVial);
+							ws.setSampleType(sampleTypeExtraVial);
+							ws.setShortSampleName(sampleNameExtraVial);
+							ws.setGroup(groupExtraVial);
+							spacedList.add(ws);
+							j++;
+							//itemsAdded++;
+							} 
+							
+						} 
+	
+					}
+				catch (Exception e)
+					{
+					e.printStackTrace();	
+					}
+	
 				j++;
 				}
+			
+			/// issue 313 if the extra vial has been moved....
+			
+			if (extraVialCalcit > -1)
+				{
+				if (spacedList.size() > extraVialCalcit)
+					{
+					spacedList.get(extraVialCalcit).setSampleName(sampleNameExtraVial);
+					spacedList.get(extraVialCalcit).setSampleType(sampleTypeExtraVial);
+					spacedList.get(extraVialCalcit).setGroup(groupExtraVial);
+					spacedList.get(extraVialCalcit).setShortSampleName(sampleNameExtraVial);
+					}
+				   
+				else if (spacedList.size() <= extraVialCalcit)
+				    {  
+					int numberNewWs = (extraVialCalcit - spacedList.size());
+					for (int i = 0; i < numberNewWs; i++)
+						{
+						spacedList.add(new WorklistItemSimple());
+						}
+					WorklistItemSimple wsExtraVial = new WorklistItemSimple();
+					wsExtraVial.setSampleName(sampleNameExtraVial);
+					wsExtraVial.setSampleType(sampleTypeExtraVial);
+					wsExtraVial.setGroup(groupExtraVial);
+					wsExtraVial.setShortSampleName(sampleNameExtraVial);   
+					spacedList.add(wsExtraVial);   
+				    }
+				}   
+			// issue 315 make sure you can move the pool.....case where you move the pool first 	
 			return spacedList;
-			}
-		
+			}      
 	private List<WorklistItemSimple> buildSpacedSortedList (List <WorklistItemSimple> uniqueItems)
 		{
-		int i = 0;
+		int i = 0;   
 		int idx = 0;
 		int iStandards  = 0;
 		int iSamples = 0;
@@ -697,6 +852,9 @@ public class PlateListHandler implements Serializable
 		int countControls = worklist.buildControlTypeMap().size();
 		if (worklist.buildControlTypeMap().get(masterPoolMP) != null && worklist.buildControlTypeMap().get(masterPoolQCMP) != null)
 			countControls--;
+		// issue 315
+		if (worklist.getIsExtraVial())
+	    	countControls ++;
 		// issue 151
 		if (worklist.buildControlTypeMap().get(null) != null)
 			countControls--;
@@ -735,7 +893,6 @@ public class PlateListHandler implements Serializable
 		{
 		List<WorklistItemSimple> items = worklist.getItems();
 		Map<String, Integer> controlPositionIdxByTypeMap = (worklist.getIs96Well() ? buildControlPositionIdxByTypeMap(items, worklist) : buildControlPositionIdxByTypeMapOriginal(items, worklist));
-		
 		Map<String, String> foundControlTypesMap = new HashMap<String, String>();		
 		int  idx = 0, targetIdx = 0, spotsLeft  = nPositions;
 		String plateStr = "P" + plate; 
@@ -898,9 +1055,17 @@ public class PlateListHandler implements Serializable
 			else if (!(worklist.getIs96Well() && controlType.contains("CS00000PB-")))				
 				targetIdx = controlPositionIdxByTypeMap.get(StringParser.parseId(controlType));	
 			item.setSamplePosition(plateStr + "-" + map.get(targetIdx));
-			item.setRackPosition(plateStr + "-" + map.get(targetIdx));	
-			}
-	    return spotsLeft;
+			item.setRackPosition(plateStr + "-" + map.get(targetIdx));
+			 // issue 315 Extra Vial  
+			if (worklist.getIsExtraVial() && item.getSampleName().contains(worklist.getPoolTypeA()))
+				{
+				if (!StringUtils.isEmptyOrNull(grabPosExtraVialMoved(worklist.controlsMovedMap)) && controlType.contains(worklist.getPoolTypeA()) )
+					worklist.setItemExtraVialNegPostion(grabPosExtraVialMoved(worklist.controlsMovedMap));	
+				else   
+					worklist.setItemExtraVialNegPostion(plateStr + "-" +  (map.get(targetIdx+1)) );
+				}
+			}              
+	    return spotsLeft;   
 	    }
 	 
 	 // issue 391 327
@@ -928,10 +1093,10 @@ public class PlateListHandler implements Serializable
 		
 		// issue 153 do not do plate cycling
 		if (worklist.countOfSamplesForItems(items) + (worklist.buildControlTypeMap().get(null) != null ? worklist.buildControlTypeMap().size()-1 : worklist.buildControlTypeMap().size()  )  > (worklist.getMaxStartPlate() * worklist.getMaxItemsAsInt()))
-			worklist.setStartPlateControls((int) calculatePlate  (worklist.countOfSamplesForItems(items), worklist.buildControlTypeMap() , worklist.getMaxItemsAsInt()  , worklist.getIs96Well() )); // issue 146
+			worklist.setStartPlateControls((int) calculatePlate  (worklist.countOfSamplesForItems(items), worklist.buildControlTypeMap() , worklist.getMaxItemsAsInt()  , worklist.getIs96Well() , worklist.getIsExtraVial())); // issue 146
 		else 
 			{
-			thePlateIdx = (int) calculatePlate  (worklist.countOfSamplesForItems(items), worklist.buildControlTypeMap() , worklist.getMaxItemsAsInt()  , worklist.getIs96Well() );
+			thePlateIdx = (int) calculatePlate  (worklist.countOfSamplesForItems(items), worklist.buildControlTypeMap() , worklist.getMaxItemsAsInt()  , worklist.getIs96Well(), worklist.getIsExtraVial() );
 			worklist.setStartPlateControls(Integer.parseInt(thePlateList.get(thePlateIdx-1 < 0 ? 0 : thePlateIdx-1)));
 			}
 		plate = Integer.parseInt(thePlateList.get(0));
@@ -993,7 +1158,7 @@ public class PlateListHandler implements Serializable
 	    	    pageItemsArray.get(i).setSamplePosition(plateStr + map.get(i));
 		}
 
-	private Map<Integer, String> buildPositionMap(boolean v96Well)
+	public Map<Integer, String> buildPositionMap(boolean v96Well)
 		{
 		Map<Integer, String> map = new HashMap<Integer, String>();		
 		String rowLabel = "", colLabel = "";		
@@ -1105,7 +1270,7 @@ public class PlateListHandler implements Serializable
 		}
 	
 	// issue 237
-	public double calculatePlate  (int countSamples, Map<String, Integer> controlTypeMap, int maxItems, boolean is96Wells)
+	public double calculatePlate  (int countSamples, Map<String, Integer> controlTypeMap, int maxItems, boolean is96Wells, boolean isExtraVial)
 		{
 		int countControls = 0;
 		if (controlTypeMap.get(null) != null)
@@ -1115,6 +1280,8 @@ public class PlateListHandler implements Serializable
 		// issue 146 take care of case where QCMP and MP need to be counted as 1 control to avoid skipping a row
 		if (controlTypeMap.get(masterPoolMP) != null && controlTypeMap.get(masterPoolQCMP) != null)
 			countControls--;
+		if (isExtraVial)
+			countControls ++;
 		// issue 151
 		if (controlTypeMap.get(null) != null && countControls > 0)
 			countControls--;
@@ -1181,21 +1348,23 @@ public class PlateListHandler implements Serializable
 	///////////////////////////////  issue 212 Original routines.... //////////////////
 	List<WorklistItemSimple> grabUniqueItemsOriginal(List <WorklistItemSimple> items)
 		{
+		// issue 315
 		List <WorklistItemSimple> uniqueItems = new ArrayList<WorklistItemSimple>();		
 		Map<String, WorklistItemSimple> plateMap = new HashMap<String, WorklistItemSimple>();
+	
 		for (int i = 0; i < items.size(); i++)
 			plateMap.put(items.get(i).getSamplePosition(), items.get(i));
 		Collection <WorklistItemSimple> col =  plateMap.values();
 		for (WorklistItemSimple item  : col)
 			{
-			if (item.getRepresentsControl())
+			if (item.getRepresentsControl())    
 				{
 				String [] tokens= item.getSampleName().split("\\-");
 				if (tokens.length > 0)
 					item.setSampleName(tokens[0]);
 				}
 			uniqueItems.add(item);		
-			}
+			}    
 		return uniqueItems;
 		}
 	
@@ -1226,7 +1395,7 @@ public class PlateListHandler implements Serializable
 			rowsAboveStandards = 5;
 		return  (int) (countStandards == 0 ? (45 - (9*(rowsAboveStandards -1))) :   (45-(9*rowsAboveStandards))   );		
 		}	
-	
+	   
 	Map<String, Integer> buildControlPositionIdxByTypeMapOriginal(List<WorklistItemSimple> items, WorklistSimple worklist) 
 		{
 		int standardsIndex = 0;
@@ -1241,6 +1410,7 @@ public class PlateListHandler implements Serializable
 		Map<String, Integer> controlTypeCountsMap = new HashMap<String, Integer>();
 		Map<String, Integer> controlTypeToPositionIndexMap = new HashMap<String, Integer>();
 		Map<String, Integer> subtractInjectionCountMap = new HashMap<String, Integer>();
+		spaceForExtraVial = false;
 		for (int i = 0; i < items.size(); i++)
 			{	
 			WorklistItemSimple item = items.get(i);				
@@ -1364,12 +1534,15 @@ public class PlateListHandler implements Serializable
 			countControls--;
 		if (subtractInjectionCountMap.size() > 0)
 			countControls= countControls - subtractInjectionCountMap.size();
-		int indexForOtherControls = 0;;
+		int indexForOtherControls = 0;	
+		  if (worklist.getIsExtraVial())
+		    	countControls ++;  
 	    indexForOtherControls = calculateOtherControlsStartIndexOriginal(countControls,standardsIndex);
-		
+		//// issue 315 going to next plate and should not 
+	  
 	    nextIdx = indexForOtherControls;
 		boolean movedPassStandards = false;
-		int ii = 0;
+	
 		// issue 146 don't override standards slot if standards > 9
 		for (int i = 0; i < POOL_CHEAR_CONTROL_TYPES.size(); i++)
 			{
@@ -1384,13 +1557,30 @@ public class PlateListHandler implements Serializable
 				nextIdx = nextIdx + standardsIndex;
 				movedPassStandards= true;
 				}
+			// issue 315   
+			// here is the issue with the extra spacing........
 			String controlType = PlateListHandler.POOL_CHEAR_CONTROL_TYPES.get(i);	
-			if (controlTypeCountsMap.get(controlType) != null) 
+			if (worklist.getIsExtraVial()  &&
+					!StringUtils.isEmptyOrNull(worklist.getPoolTypeA()) &&
+					//POOL_CHEAR_CONTROL_TYPES.get(i).equals("CS0000OP0") &&
+					POOL_CHEAR_CONTROL_TYPES.get(i).equals(worklist.getPoolTypeA()) &&
+					controlTypeCountsMap.get(worklist.getPoolTypeA()) != null
+					)
 				{
-				ii = nextIdx;
+				spaceForExtraVial = true;	
+				}
+			if (controlTypeCountsMap.get(controlType) != null) 
+				{				
 				controlTypeToPositionIndexMap.put(controlType,  nextIdx++); 
+				// issue 315
+				if (spaceForExtraVial == true)
+					{
+					nextIdx++;
+					spaceForExtraVial = false;
+					}
 				}
 			}
+		
 		return controlTypeToPositionIndexMap;
 		}  
     // issue 153

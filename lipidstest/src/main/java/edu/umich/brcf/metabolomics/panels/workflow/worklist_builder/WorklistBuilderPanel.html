@@ -96,16 +96,32 @@
 				</table>
 				
 				<table class = "worklistAddSection" style = "width : 100%; margin-left : 3px">
+					
 					<tr>
-						<td nowrap style = "font-weight : 800; vertical-align : bottom" >&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Build For : </td>
-						
-						
+					
+					<td nowrap style = "font-weight : 800; vertical-align : bottom" >&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Build For : </td>
+						<td class = "worklistOptionFieldCell2" style = "width : 13%;">
+							<div style = "margin-left : 0%; text-align : left">
+								 Polarity :&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Extra Vial?:<br>
+								<select wicket:id = "selectedModeDrop" style = "width : 70%;" class = "buttonCellDrop">
+									<option>Positive</option>
+									<option>Negative</option>
+									<option>Positive + Negative</option>	
+								</select>
+							</div>
+					 		
+						</td>  
+					
+					 <td class = "worklistOptionFieldCell2" style = "width : 13%;">
+					   <input wicket:id = "extraVial"  type = "checkbox" />      
+					 </td>  					    
+					</tr>
+					<tr>
+							
 						<td class = "worklistOptionFieldCell2" style = "width : 10%;">96 Well? :&nbsp;&nbsp;<br>	
 						<input wicket:id = "96Well"  type = "checkbox" />
-						</td>
-						
-						
-						
+						</td>     
+
 						<td class = "worklistOptionFieldCell2" style = "width : 13%;" nowrap>
 							Platform :&nbsp;&nbsp;<br>
 								<select wicket:id = "selectedPlatformDrop" style = "width : 55%; text-align : left" class = "buttonCellDrop">
@@ -122,17 +138,7 @@
 							</select>
 							
 						</td>
-						<td class = "worklistOptionFieldCell2" style = "width : 13%;">
-							<div style = "margin-left : 0%; text-align : left">
-								 Polarity :<br>
-								<select wicket:id = "selectedModeDrop" style = "width : 70%;" class = "buttonCellDrop">
-									<option>Positive</option>
-									<option>Negative</option>
-									<option>Positive + Negative</option>	
-								</select>
-							</div>
-					 		
-						</td>  
+						
 				
 						<td class = "worklistOptionFieldCell2" style = "width : 13%;">Run Date :&nbsp;&nbsp;<br>
 					 		<input wicket:id="runDate"   type="text" style = "text-align : center; width : 40%"/>

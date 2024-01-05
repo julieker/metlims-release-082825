@@ -38,6 +38,9 @@ public class WorklistSimple implements Serializable
 	@SpringBean
 	private SampleService sampleService;
 	
+	// issue 315
+	String itemExtraVialNegPostion;
+	
 	// issue 394	
 	Map<String, String> idsVsReasearcherNameMap = new HashMap<String, String> ();
 	private Integer masterPoolsBefore = 3, masterPoolsAfter = 1, batchPoolsBefore = 1, batchPoolsAfter = 1;	
@@ -71,6 +74,7 @@ public class WorklistSimple implements Serializable
 	int rowsPerPlate = 6, colsPerPlate = 9;
 	private boolean randomizeByPlate = false; // issue 416 issue 179
 	private boolean is96Well = false; // issue 212
+	private boolean isExtraVial = false;
 	private boolean defaultPool = true; // issue 169
     private boolean isCircularRelationship;
     private int lastPoolBlockNumber = 0;
@@ -141,6 +145,18 @@ public class WorklistSimple implements Serializable
 		{
 		this.worksheetTitle =  worksheetTitle;
 		}
+     
+    // issue 315
+    public String getItemExtraVialNegPostion()
+		{
+		return itemExtraVialNegPostion;
+		}
+     // issue 315
+	public void setItemExtraVialNegPostion(String itemExtraVialNegPostion ) 
+		{
+		this.itemExtraVialNegPostion =  itemExtraVialNegPostion;
+		}
+    
     // issue 247
     public String getInstrumentName()
 		{
@@ -1996,6 +2012,18 @@ public class WorklistSimple implements Serializable
 	public void setIs96Well(Boolean is96Well) // issue 416
 		{
 		this.is96Well= is96Well;		
+		}
+	
+	// issue 315
+	public Boolean getIsExtraVial() // issue 416
+		{
+		return isExtraVial;
+		}
+	
+	// issue 315
+	public void setIsExtraVial(Boolean isExtraVial )// issue 416
+		{
+		this.isExtraVial= isExtraVial;		
 		}
 	
 	public Boolean getRandomizeByPlate() // issue 416

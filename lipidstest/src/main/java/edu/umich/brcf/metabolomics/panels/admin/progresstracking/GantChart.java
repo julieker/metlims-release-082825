@@ -218,6 +218,7 @@ public IResourceStream getMarkupResourceStream(MarkupContainer container, Class<
 	List <String> todayStrList = new ArrayList  <String> ();
 	// issue 305
 	nList = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), allExpAssay, assignedTo, isCurrent, isInProgress, isOnHold, isCompleted, isInQueue, true );   
+//	nList = processTrackingService.loadAllTasksAssigned("EX01391", StringParser.parseId(assayDescID), false, assignedTo, isCurrent, isInProgress, isOnHold, isCompleted, isInQueue, true );   
 	/// if (nList.size() == 0 )
    ////      return new StringResourceStream(" ");  
 	int ii = 0; 
@@ -762,7 +763,7 @@ str = str + "      <div class=\"chart-row chart-lines\">" +
 		   prevAssayId = ptd.getAssay().getAssayName() + " (" +  ptd.getAssay().getAssayId() + ")";
 		   // issue 262
 		   str = str + 
-   				" <span>" + ptd.getWorkflow().getWfDesc().replace("<", "&lt").replace(">", "&gt")  + " <br>" + 
+   				" <span>" + ptd.getWorkflow().getWfDesc().replace("<", "&lt").replace(">", "&gt").replace("\"", "&quot") + " <br>" + 
 				     ptd.getExperiment().getExpID() + " " + ptd.getAssay().getAssayName() + " (" +  ptd.getAssay().getAssayId() + ")"  + "<br>" + sampleTypeMap.get(ptd.getExperiment().getExpID()) +   "<br>" + "Contact and PI:" + ptd.getExperiment().getProject().getContactPerson().getFullNameByLast() + " " + ptd.getExperiment().getProject().getClient().getInvestigator().getFullNameByLast() + "</span>";
 		   
 	       }
@@ -799,7 +800,7 @@ str = str + "      <div class=\"chart-row chart-lines\">" +
 	    	
 	    	
 	    	
-		   str = str + " <span>" + ptd.getWorkflow().getWfDesc().replace("<", "&lt").replace(">", "&gt")  + " <br>" + 
+		   str = str + " <span>" + ptd.getWorkflow().getWfDesc().replace("<", "&lt").replace(">", "&gt").replace("\"", "&quot")  + " <br>" + 
 			     ptd.getExperiment().getExpID() + " " + ptd.getAssay().getAssayName() + " (" +  ptd.getAssay().getAssayId() + ")" + "<br>" + sampleTypeMap.get(ptd.getExperiment().getExpID()) +  "<br>" + "Contact and PI:" + ptd.getExperiment().getProject().getContactPerson().getFullNameByLast() + " " + ptd.getExperiment().getProject().getClient().getInvestigator().getFullNameByLast() +  "</span>";
 	       index = 0;
 	       prevWf = ptd.getWorkflow().getWfDesc();
@@ -813,7 +814,7 @@ str = str + "      <div class=\"chart-row chart-lines\">" +
         			"  <a style=\"text-decoration:none;\" wicket:id= \"gchart" + Integer.toString(indexLink) + "\"   href=\"#\" > <div class=\"chart-row\">" +
         			"        <div style=\"text-decoration:none;font-size: 15px;font-weight: bold;color:black; \"  class=\"chart-row-item-big\">" + (index + 1) + ". " + ptd.getProcessTracking().getTaskDesc().replace("<","&lt").replace(">", "&gt") + "\n" + "<br>"  + "Assigned To:" +  ptd.getAssignedTo().getFullName() +  "</div>" ;		
     				
-    		String truncComment = StringUtils.isNullOrEmpty(nList.get(indexLink).getComments()) ||  nList.get(indexLink).getComments().length() <= 50 ? nList.get(indexLink).getComments() : nList.get(indexLink).getComments().substring(0, 50);
+    		String truncComment = StringUtils.isNullOrEmpty(nList.get(indexLink).getComments()) ? " " : (StringUtils.isNullOrEmpty(nList.get(indexLink).getComments()) ||  nList.get(indexLink).getComments().length() <= 50 ? nList.get(indexLink).getComments().replace("<", "&lt").replace(">", "&gt").replace("\"", "&quot") : nList.get(indexLink).getComments().substring(0, 50).replace("<", "&lt").replace(">", "&gt").replace("\"", "&quot"));
     		if (StringUtils.isNullOrEmpty(truncComment))
     			truncComment = "";
     		/// resume here
@@ -825,7 +826,7 @@ str = str + "      <div class=\"chart-row chart-lines\">" +
 	 		(nList.get(indexLink).getDateOnHold() != null ? 	 " <li   class=\" chart-li-onHold-" + (indexLink) +   "\">" +   "</li>" : "" ) + 	
 	 		"  <li   class=\" chart-li-" + (indexLink)  + "-expect\">" +   " </li>" +	 		
 	 	    // 	" <li style= \" width:401px; height:35px; overflow-y: auto; color:black;text-align:top;   \" class=\" chart-li-" + (indexLink) + "-comment\"  title=\"" + nList.get(index).getComments() +   "\">  "  + truncComment.replace("\n", "<br>").replace("\r",  "<br>") + "<br>" +  " </li>  " +
-	 	  " <li style= \" width:401px; height:43px; overflow-y: auto; overflow-x: auto; color:black;text-align:top;   \" class=\" chart-li-" + (indexLink) + "-comment\"  title=\"" + (StringUtils.isNullOrEmpty(nList.get(indexLink).getComments()) ? " " : nList.get(indexLink).getComments()) +   "\">  "  + (StringUtils.isNullOrEmpty(nList.get(indexLink).getComments()) ? " " : truncComment) +  "<br>" +  " </li>  " +
+	 	  " <li style= \" width:401px; height:43px; overflow-y: auto; overflow-x: auto; color:black;text-align:top;   \" class=\" chart-li-" + (indexLink) + "-comment\"  title=\"" + (StringUtils.isNullOrEmpty(nList.get(indexLink).getComments()) ? " " : nList.get(indexLink).getComments().replace("<", "&lt").replace(">", "&gt").replace("\"", "&quot")) +   "\">  "  + (StringUtils.isNullOrEmpty(nList.get(indexLink).getComments()) ? " " : truncComment) +  "<br>" +  " </li>  " +
 	 		"                               </ul>" ;
     		
     		else 
@@ -833,11 +834,11 @@ str = str + "      <div class=\"chart-row chart-lines\">" +
     		 		 " <li  style= \" display:none; \">" +   "</li>"  +	
     		 		 " <li style= \" display:none; \">" +   "</li>"  +	
     		 		 " <li style= \" display:none; \">" +   "</li>"  +	
-    		 	  " <li style= \" display:block; width:401px; height:43px; overflow-y: auto; overflow-x: auto; color:black;text-align:top;   \" class=\" chart-li-" + (indexLink) + "-comment\"  title=\"" + (StringUtils.isNullOrEmpty(nList.get(indexLink).getComments()) ? " " : nList.get(indexLink).getComments()) +   "\">  "  + (StringUtils.isNullOrEmpty(nList.get(indexLink).getComments()) ? " " : truncComment) +  "<br>" +  " </li>  " +
+    		 	  " <li style= \" display:block; width:401px; height:43px; overflow-y: auto; overflow-x: auto; color:black;text-align:top;   \" class=\" chart-li-" + (indexLink) + "-comment\"  title=\"" + (StringUtils.isNullOrEmpty(nList.get(indexLink).getComments()) ? " " : nList.get(indexLink).getComments().replace("<", "&lt").replace(">", "&gt").replace("\"", "&quot")) +   "\">  "  + (StringUtils.isNullOrEmpty(nList.get(indexLink).getComments()) ? " " : truncComment) +  "<br>" +  " </li>  " +
     		 		"                               </ul>" ;
 		str = str + "      </div> </a></div>";
-    		
-    		
+    		   
+    		    
     		
     	    index++;
     	    indexLink++;
@@ -899,6 +900,7 @@ public class GantChartForm extends Form
 	    nList = new ArrayList <ProcessTrackingDetails> () ;
 	    // issue 303
 	    nList = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), allExpAssay, assignedTo, isCurrent, isInProgress, isOnHold, true, true, true);    
+	//    nList = processTrackingService.loadAllTasksAssigned("EX01391", StringParser.parseId(assayDescID), false, assignedTo, isCurrent, isInProgress, isOnHold, isCompleted, isInQueue, true );   
 	    ProcessTrackingDetails ptdd = nList.get(0);
 	    String title = "Edit Progress";
 	    ProcessTrackingDetailsDTO lptrackingDTO = new ProcessTrackingDetailsDTO();
@@ -1073,6 +1075,7 @@ public class GantChartForm extends Form
 	            gantChartForm.add(editProcessTrackingDetailDialog) ;       
 	    // issue 305
 	    nList = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), allExpAssay, assignedTo, isCurrent, isInProgress, isOnHold, isCompleted,  isInQueue, true);
+	 //   nList = processTrackingService.loadAllTasksAssigned("EX01391", StringParser.parseId(assayDescID), false, assignedTo, isCurrent, isInProgress, isOnHold, isCompleted, isInQueue, true );   
 	    for (int i=0 ; i< nList.size();i++ )
 		 	{
 	    	try
@@ -1361,6 +1364,7 @@ public class GantChartForm extends Form
 				// issue 305
 				//		nList = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), allExpAssay, assignedTo, true, true, true);
 						nList =   processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), allExpAssay, assignedTo, isCurrent,  isInProgress, isOnHold, isCompleted,  isInQueue, true);
+				//		nList = processTrackingService.loadAllTasksAssigned("EX01391", StringParser.parseId(assayDescID), false, assignedTo, isCurrent, isInProgress, isOnHold, isCompleted, isInQueue, true );   
 						AjaxLink gCLink;
 						ggIndex = 0;
 						// nList = new ArrayList <ProcessTrackingDetails> () ;
@@ -1389,6 +1393,7 @@ public class GantChartForm extends Form
 		    			MarkupCache.get().clear();
 		 		        getMarkupResourceStream(markupContainer, containerClassl) ;
 		 		        nList =   processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), allExpAssay, assignedTo, isCurrent,  isInProgress, isOnHold, isCompleted,  isInQueue, true);
+		 		     //  nList = processTrackingService.loadAllTasksAssigned("EX01391", StringParser.parseId(assayDescID), false, assignedTo, isCurrent, isInProgress, isOnHold, isCompleted, isInQueue, true );   
 		 		        target.add(gantChart); 
 		 		        AjaxLink gCLink;
 						ggIndex = 0;
@@ -1404,7 +1409,7 @@ public class GantChartForm extends Form
 					    		gantChartForm.replace(buildGanttChartLink(("gchart" + Integer.toString(i)  ),i));
 					    		}
 					    	}
-		    			}
+		    			}      
 		    		}
 		    	MarkupCache.get().clear();
  		        getMarkupResourceStream(markupContainer, containerClassl) ;
@@ -1517,7 +1522,7 @@ public class GantChartForm extends Form
 								        gantChartForm.editProcessTrackingDetailDialog.statusDD.setDefaultModelObject(nList.get(i).getStatus());
 								        gantChartForm.editProcessTrackingDetailDialog.daysExpectedDD.setDefaultModelObject(nList.get(i).getDaysExpected());
 								        gantChartForm.editProcessTrackingDetailDialog.editProcessTrackingDetailDialogForm.textAreaNotes.setDefaultModelObject(nList.get(i).getComments());
-								        
+								             
 								        
 								        gantChartForm.editProcessTrackingDetailDialog.setProcessTrackingDetailsDTO(ProcessTrackingDetailsDTO.instance(nList.get(i)));   
 								          

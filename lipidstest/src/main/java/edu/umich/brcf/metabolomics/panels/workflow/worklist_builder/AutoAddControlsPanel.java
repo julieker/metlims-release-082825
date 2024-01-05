@@ -944,6 +944,60 @@ public class AutoAddControlsPanel extends Panel
 		// issue 191
 		// issue 212
 		// issue 255
+		
+		
+		////// start of blanketing for pre injections -- one SB after the injections
+		// issue 315
+		if (
+		   ( numberInjectionsSB>0 ||
+		     numberInjectionsPB>0 ||
+		     numberInjections>0 ||
+		     numberInjectionsPool > 0
+		   )		
+			&&	
+			(nStandards <= 0 &&
+			nMatrixBlanks <= 0 &&
+			nChearBlanks <= 0 &&
+			worklist.getNGastroSedentary() <= 0 &&
+			 worklist.getNLiverExercise() <= 0 &&
+			 worklist.getNLiverSedentary() <= 0 && 
+			 worklist.getNAdiposeExercise() <= 0 && 
+			 worklist.getNAdiposeSedentary() <= 0 && 
+			 worklist.getNPlasmaExercise() <= 0 && 
+			 worklist.getNPlasmaSedentary() <= 0 && 
+			 worklist.getNLungExercise() <= 0 &&
+			 worklist.getNLungSedentary() <= 0 && 
+			 worklist.getNKidneyExercise() <= 0 &&
+			 worklist.getNKidneySedentary() <= 0 && 
+			 worklist.getNBrownAdiposeExercise() <= 0 &&
+			 worklist.getNBrownAdiposeSedentary() <= 0 &&
+			 worklist.getNHeartExercise() <= 0 && 
+			 worklist.getNHeartSedentary() <= 0 && 
+			 worklist.getNHippoCampusExercise() <= 0 &&
+			 worklist.getNHippoCampusSedentary() <= 0  &&
+			 worklist.getNMuscleHumanMale() <= 0 &&
+			 worklist.getNMuscleHumanFemale() <= 0 &&
+			 worklist.getNPlasmaHumanMale() <= 0 && 
+			 worklist.getNPlasmaHumanFemale() <= 0 && 
+			 worklist.getNRatG() <= 0 &&
+			 worklist.getNRatL() <= 0 && 
+			 worklist.getNRatA() <= 0 &&
+			 worklist.getNRatPlasma() <= 0 &&
+			 worklist.getNHumanMuscleCntrl() <= 0 &&
+			 worklist.getNRefStdA() <= 0 &&
+			 worklist.getNRefStdB() <= 0 &&
+			 worklist.getNRefStdC() <= 0 && 
+			 worklist.getNRefStdD() <= 0 && 
+			 worklist.getNRefStdE() <= 0)	
+			)
+			{ 
+			id = controlService.controlIdForNameAndAgilent("Solvent Blank");
+			finalLabel = controlService.dropStringForIdAndAgilent(id);
+			WorklistControlGroup group3 = new WorklistControlGroup(null, finalLabel, "1", "Before", firstSample, worklist);
+			group3.setStandardNotAddedControl(true);
+			originalWorklist.addControlGroup(group3);
+			}
+		
  		 alreadyBlank = false;
 		 if (nStandards > 0)
 		 	{
@@ -962,6 +1016,9 @@ public class AutoAddControlsPanel extends Panel
 			group.setStandardNotAddedControl(true);
 			originalWorklist.addControlGroup(group);
 			}
+		
+		
+		
 		
 		 if (nStandards > 0 )
 		 	{
@@ -1492,7 +1549,11 @@ public class AutoAddControlsPanel extends Panel
 				 originalWorklist.addControlGroup(group3);
 	             alreadyBlank = true;
 	             } 
-						
+			
+		     ////////////////////   end of solvent blanketing
+		     
+		     
+		     
 		// issue 13 issue 17 issue 19
 		if (poolSpacingA > 0 &&  worklist.getMasterPoolsBefore()> 0 ) 
 			{			
@@ -2157,8 +2218,11 @@ public class AutoAddControlsPanel extends Panel
 					case "updateForQuantityDrop":
 						if (!StringUtils.isEmptyOrNull(nStandardsStr))
 							nStandards = Integer.parseInt(nStandardsStr);
+						// issue 315
 						if (!StringUtils.isEmptyOrNull(poolSpacingStrA))
 							poolSpacingA = Integer.parseInt(StringParser.parseName(poolSpacingStrA));
+						if (StringUtils.isEmptyOrNull(poolSpacingStrA))
+                            originalWorklist.setIsExtraVial(false);
 						if (!StringUtils.isEmptyOrNull(poolSpacingStrB))
 							poolSpacingB= Integer.parseInt(StringParser.parseName(poolSpacingStrB));
 						if (!StringUtils.isEmptyOrNull(nBlanksStr))
@@ -2196,11 +2260,32 @@ public class AutoAddControlsPanel extends Panel
 									originalWorklist.setBatchPoolsBefore(0);		
 								}
 							}
-						break;	
+						// issue 315
+						if (poolSpacingA == 0)  
+							{				
+							originalWorklist.setMasterPoolsAfter(0) ;
+							originalWorklist.setMasterPoolsBefore(0);
+							originalWorklist.setIsExtraVial(false);
+							originalWorklist.getControlsMovedMap().clear();
+							}
+						refreshPage(target);   
+						target.add(gWp.extraVialBox);
+						
+						break;
+						
+					case "updateForPoolTypeDrop" :
+						{
+						
+							// issue 315
+						originalWorklist.getControlsMovedMap().clear();					
+						break;
+						
+						}    
 						// issue 13
 					case "updateForPoolTypeDropB" :
 						if (poolTypeA.equals(poolTypeB))
 							poolTypeA = "Master Pool   (CS00000MP)";
+						originalWorklist.getControlsMovedMap().clear();
 					    refreshPage(target);
 					    break;
 					}

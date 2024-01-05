@@ -8,6 +8,7 @@ package edu.umich.brcf.metabolomics.panels.workflow.worklist_builder;
 
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -378,8 +379,9 @@ public class PlatePreviewPage extends AbstractFormDialog
 			// issue 229 
 			
 			else 
+				// issue 315
 				{
-				if (!item.getRepresentsControl())
+				if (!item.getRepresentsControl() && !item.getSampleName().contains("Extra Vial"))
 					field = "commentResearcherId";
 				else
 					field = "shortSampleName";
@@ -495,25 +497,60 @@ public class PlatePreviewPage extends AbstractFormDialog
 			           	if (bothQCMPandMP)
 			            		if (item.getShortSampleName().equals("CS00000MP\nCS000QCMP") || item.getShortSampleName().equals("CS00000MPCS000QCMP") || item.getShortSampleName().equals("CS00000MP        CS000QCMP"))	    
 			            			pLabel.add(AttributeModifier.replace("title",prevItem.getMpQcmpName()));
-			        		
 			             	item.setSamplePosition(calcPlatePositionBasedOnIndex(colPos, rowPos, wpMain.worklist.getIs96Well()));
 			             	String preEnding = wpMain.worklist.getIs96Well() && item.getSampleType().contains("Pre")? "-Pre" : "";
+			             	
 			             	wpMain.worklist.controlsMovedMap.put(item.getSampleName().replace(" ",  "") + preEnding , item.getSamplePosition());
-			            	for (Map.Entry<String, String> entry : wpMain.worklist.controlsMovedMap.entrySet()) 
+			             	String [] tokens = new String[2];
+			             	Arrays.fill(tokens, "");
+			             	// issue 315 take care of moving pool first          	
+			             	if (wpMain.worklist.getIsExtraVial() && prevItem.getSampleName().contains(wpMain.worklist.getPoolTypeA()) && !prevItem.getSampleName().contains("ExtraVial"))
+			             		{
+			             		Map<Integer, String> map = handler.buildPositionMap(false);
+			             		int positionOfExtraVialOnPoolMove = 0;
+			             		String positionOfExtraVialOnPoolMoveStr = "";
+			             		/***************************/
+			             		   
+			             		if (!(prevItem.getSamplePosition() == null || "".equals(prevItem.getSamplePosition())))
+			             		   {
+									tokens = prevItem.getSamplePosition().split("-");
+								if (tokens.length > 1) 
+										{
+										//samplePos = tokens[1];
+										//currPlate1 = tokens[0];  
+										positionOfExtraVialOnPoolMove= handler.calcNumericalPositionOriginal(tokens[1], tokens[0]);
+										positionOfExtraVialOnPoolMove = positionOfExtraVialOnPoolMove<= 53 ? positionOfExtraVialOnPoolMove : positionOfExtraVialOnPoolMove%54  ;
+										}    
+									}	
+	                               
+			             		positionOfExtraVialOnPoolMoveStr = tokens[0] + "-" + map.get(positionOfExtraVialOnPoolMove + 1);
+			             		if (StringUtils.isNullOrEmpty(handler.grabPosExtraVialMoved(wpMain.worklist.controlsMovedMap)))
+			             			wpMain.worklist.controlsMovedMap.put((prevItem.getSampleName()  + (wpMain.worklist.getBothQCMPandMP() ? "CS000QCMP" :"") + "ExtraVial").replace(" ",  "") + preEnding , positionOfExtraVialOnPoolMoveStr);			
+			             		}  
+			             	  
+			             	Map<Integer, String> map = handler.buildPositionMap(false);
+			             	for (Map.Entry<String, String> entry : wpMain.worklist.controlsMovedMap.entrySet()) 
 			    				{			          
 			            		for (WorklistItemSimple lilwi : wpMain.worklist.getItems())
 				                	{
 				             	    if (!lilwi.getRepresentsControl())
 				             	    	continue;
 				             	    if ((lilwi.getSampleName() + preEnding).contains(entry.getKey().toString()))
+				             	    	{
 				             	    	lilwi.setSamplePosition(entry.getValue().toString());
+				             	    	}
 				             	    if ((lilwi.getSampleName().contains("CS00000MP") 
 				             			   || lilwi.getSampleName().contains("CS000QCMP")) 
 				             			   && (entry.getKey().toString()
-				             					  .equals("CS00000MPCS000QCMP")  ))	   
-				             	    	lilwi.setSamplePosition(entry.getValue().toString());	
+				             					  .equals("CS00000MPCS000QCMP")  ))	
+				             	    	{
+				             	    	lilwi.setSamplePosition(entry.getValue().toString());
+				             	    	}
+				             	    
+				             	    /// issue 315
 				                	}
 			    				}	
+			             	
 			                WorklistItemSimple lItem = new WorklistItemSimple();
 			                lItem.setSampleName(" ");
 			                lItem.setSampleType(" ");
@@ -544,29 +581,23 @@ public class PlatePreviewPage extends AbstractFormDialog
 			                wpMain.lilmovedlist.addAll(ws.getItemsMovedNewPositions());
 			                // issue 233
 			                List <String> tUnusedInj = new ArrayList  <String> ();
-			                tUnusedInj.addAll(wpMain.itemsUpdateInj);
-			             	/************************/
-			               // if (!cameFromPreview)
-			                //	{
-			                /***********************/
+			                tUnusedInj.addAll(wpMain.itemsUpdateInj);			             
 			                	Long currentPage =  plateListView.getCurrentPage();
 			                	target.add(wpMain.form.platePreviewPageDialog);  // undo 
 			                	wpMain.form.platePreviewPageDialog.open(target);
 			                	plateListView.setCurrentPage(currentPage.intValue());
-			               // 	}	
-			                /***********************/
 			                wpMain.itemsUpdateInj.addAll(tUnusedInj);
 			                if (cameFromPreview)
 			                	cameFromPreview = false;
 			                target.appendJavaScript(edu.umich.brcf.shared.util.io.StringUtils.makeAlertMessage("The control:" + item.getSampleName().replace("CS00000MPCS000QCMP", "CS00000MP CS000QCMP").replace("CS00000MP        CS000QCMP" ,"CS00000MP CS000QCMP") + " has been moved to position:" + item.getSamplePosition()));		                			                		            	
 			            	}
-		            	catch(Exception e)
+		            	catch(Exception e)       
 			            	{
 			            	e.printStackTrace();
-			            	}
+			            	}  
 				    	}
 					});
-			return pLabel;
+			return pLabel;     
 			}		
 				
 		// issue 205
@@ -664,7 +695,7 @@ public class PlatePreviewPage extends AbstractFormDialog
 		
 	}
 
-
+   
 	@Override
 	protected void onSubmit(AjaxRequestTarget target, DialogButton button) {
 		// TODO Auto-generated method stub

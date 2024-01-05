@@ -767,15 +767,26 @@ public class WorklistItemSimple extends SelectableObject implements Serializable
 			e.printStackTrace();
 			}
 
+		 // issue 315
 		/////////////////////////////////////		
 		// issue 179 sb.append(this.getRandomIdx().toString() + separator);
 		sb.append(this.getSampleName() + separator);
-		sb.append(this.getSamplePosition() + separator);
+		//sb.append(this.getSamplePosition() + separator);
+		String calcSamplePosition = 
+				this.getGroup().getParent().getIsExtraVial() &&
+				this.getSampleName().contains(this.getGroup().getParent().getPoolTypeA()) ?
+				this.getGroup().getParent().getItemExtraVialNegPostion() : this.getSamplePosition();		
+		calcSamplePosition = 
+				this.getGroup().getParent().getIsExtraVial() &&
+				this.getGroup().getParent().getBothQCMPandMP() &&
+				this.getSampleName().contains("CS000QCMP") ?
+				this.getGroup().getParent().getItemExtraVialNegPostion() : calcSamplePosition;	
+		calcSamplePosition = this.getGroup().getParent().getWorksheetTitle().contains("Worklist Builder Sheet - Neg") && !this.getGroup().getParent().getWorksheetTitle().contains("CC") && this.getGroup().getParent().getIsExtraVial()? calcSamplePosition : getSamplePosition();
+
+		sb.append(calcSamplePosition + separator);
 		// issue 181
 		sb.append((StringUtils.isNullOrEmpty(this.getMethodFileName()) ? " " : this.getMethodFileName())  + separator); 
-		
-		
-		
+	
 		String posNegSub =  (parent.getIsCustomDirectoryStructure() ? this.grabDataFileWithCustomDirectory() : this.getOutputFileName()  );
 		// issue 247
 		if (!StringUtils.isNullOrEmpty(this.getGroup().getParent().getWorksheetTitle()) )
@@ -841,6 +852,11 @@ public class WorklistItemSimple extends SelectableObject implements Serializable
 		{
 		return group;
 		}
+	// issue 315
+	public void setGroup(WorklistGroup group)
+	{
+	this.group = group;
+	}
 	
 	// issue 347
 	public Boolean getRepresentsUserDefinedControl() 
