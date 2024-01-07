@@ -72,7 +72,7 @@ public class WorklistBuilderPanel extends Panel
     AjaxCheckBox randomizationTypeBox ;
     AjaxCheckBox changeDefaultInjVolumeBox ;
     AjaxCheckBox change96WellBox ;
-    public AjaxCheckBox extraVialBox ;
+    /// extra public AjaxCheckBox extraVialBox ;
     WorklistBuilderPanel worklistBuilder = this;
     public List <String> workListDataW = new ArrayList <String> ();
     WorklistBuilderPanel wp = this;
@@ -360,7 +360,7 @@ public class WorklistBuilderPanel extends Panel
 			containerDefault.add(selectedModeDrop = buildModeDropdown("selectedModeDrop"));
 			containerDefault.add(buildPlatePosDropdown("startPos", "startPos"));
 			containerDefault.add(buildPlatePosDropdown("endPos", "endPos"));
-			containerDefault.add(extraVialBox = buildExtraVial ("extraVial"));
+			//// containerDefault.add(extraVialBox = buildExtraVial ("extraVial"));
 			containerDefault.add(startPlateDrop = buildStartPlateDropDown("selectedStartPlateDropDown"));
 			containerDefault.add(startSequenceFld = buildStartSequenceFld("startSequence"));//issue 166			
 			containerDefault.add(randomizationTypeBox = buildRandomizeByPlate("randomizeByPlate"));// issue 416
@@ -588,7 +588,7 @@ public class WorklistBuilderPanel extends Panel
 		    }
 		
 		// issue 315
-		protected AjaxCheckBox buildExtraVial(String id)
+		/*protected AjaxCheckBox buildExtraVial(String id)
 		    {
 		    AjaxCheckBox box = new AjaxCheckBox(id, new PropertyModel(worklist, "isExtraVial"))
 			    {
@@ -607,7 +607,7 @@ public class WorklistBuilderPanel extends Panel
 				box.add(this.buildStandardFormComponentUpdateBehavior("change", "updateIsExtraVial"));
 				
 				return box;
-		    }
+		    }*/
 		
 		// issue 179		
 		protected AjaxCheckBox buildChangeDefaultInjVolume(String id)
@@ -971,7 +971,7 @@ public class WorklistBuilderPanel extends Panel
 								target.add(addGroupsPanel.numberInjectionsDropSB);
 								target.add(controlsVisibleButton);	
 								target.add(agPanel);
-								target.add(extraVialBox); // issue 315
+								target.add(addGroupsPanel.extraVialBox); // issue 315
 								// issue 255
 								target.add(addGroupsPanel.numberInjectionsDropPB);
 								try 
@@ -1160,18 +1160,18 @@ public class WorklistBuilderPanel extends Panel
 								agPanel.updateIddaList();
 							    target.add(agPanel.textAreaIdda);
 							    if (worklist.getSelectedMode().contains("Positive + Negative"))
-							    	extraVialBox.setEnabled(true);
+							    	form.addGroupsPanel.extraVialBox.setEnabled(true);
 							    else
-							    	extraVialBox.setEnabled(false);
-							    worklist.setIsExtraVial(extraVialBox.isEnabled());
-							    target.add(extraVialBox);
+							    	form.addGroupsPanel.extraVialBox.setEnabled(false);
+							    worklist.setIsExtraVial(form.addGroupsPanel.extraVialBox.isEnabled());
+							    target.add(form.addGroupsPanel.extraVialBox);
 						
 								break;
 							case "updateForPlatePos":
 								agPanel.updateIddaList();
 							    target.add(agPanel.textAreaIdda);
 								break;
-							case "updateIsExtraVial" :
+							//case "updateIsExtraVial" :
 								// issue 315
 								/* if (! worklist.getIsExtraVial())
 									{
@@ -1185,9 +1185,9 @@ public class WorklistBuilderPanel extends Panel
 										   		}
 										}
 									}*/
-								   worklist.getControlsMovedMap().clear();
-								   target.appendJavaScript(StringUtils.makeAlertMessage("Please make sure to hit Update Controls to see the proper changes"));
-							    break;
+								//   worklist.getControlsMovedMap().clear();
+								 //  target.appendJavaScript(StringUtils.makeAlertMessage("Please make sure to hit Update Controls to see the proper changes"));
+							    //break;
 							}
 						
 						updatePage(target);
@@ -1219,7 +1219,7 @@ public class WorklistBuilderPanel extends Panel
 			target.add(startPlateDrop); // issue 153
 			target.add(startSequenceFld);// issue 166
 			target.add(changeDefaultInjVolumeBox);// issue 179
-			target.add(extraVialBox); // issue 315
+			//target.add(extraVialBox); // issue 315
 			}
 
 		//issue 348

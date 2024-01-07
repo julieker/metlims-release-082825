@@ -47,6 +47,9 @@ public class AutoAddControlsPanel extends Panel
 	// issue 166
 	@SpringBean
 	SampleService sampleService;
+	
+	// issue 315
+	public AjaxCheckBox extraVialBox ;
 	AutoAddControlsPanel autoAddControlsPanel = this;
 	IndicatingAjaxLink motrPacLink;
 	IndicatingAjaxLink customLink;
@@ -114,7 +117,8 @@ public class AutoAddControlsPanel extends Panel
 		container.setOutputMarkupId(true);
 		container.setOutputMarkupPlaceholderTag(true);
 		add(container);
-	 
+		// issue 315
+		container.add(extraVialBox = buildExtraVial ("extraVial"));
 		container.add(defaultPoolBox = buildDefaultPool("defaultPool"));// issue 416
 		container.add(standardsDrop = buildQuantityDropdown("standardsDrop","nStandardsStr"));
 		container.add(poolsDropA = buildQuantityDropdown("poolsDropA","poolSpacingStrA"));
@@ -2269,7 +2273,7 @@ public class AutoAddControlsPanel extends Panel
 							originalWorklist.getControlsMovedMap().clear();
 							}
 						refreshPage(target);   
-						target.add(gWp.extraVialBox);
+						target.add(extraVialBox);
 						
 						break;
 						
@@ -2393,4 +2397,62 @@ public class AutoAddControlsPanel extends Panel
 			htmlStr = htmlStr + "document.getElementById(" + "\"" + Integer.toString(i) + "\""+ ").selectedIndex =" + valStr  + ";";
 		return htmlStr;
 		} 
+	
+	protected AjaxCheckBox buildExtraVial(String id)
+	    {
+	    AjaxCheckBox box = new AjaxCheckBox(id, new PropertyModel(originalWorklist, "isExtraVial"))
+		    {
+		    @Override
+		    public void onUpdate(AjaxRequestTarget target)
+			    {
+			    }
+		    
+		    // issue 315
+			@Override
+			public boolean isEnabled() 
+			    { 
+				return  originalWorklist.getSelectedMode().contains("Positive + Negative") && !originalWorklist.getIs96Well() && poolSpacingA > 0 && originalWorklist.getOpenForUpdates() ;
+			    }	
+		    };
+			box.add(this.buildStandardFormComponentUpdateBehavior("change", "updateIsExtraVial"));
+			return box;
+	    }
+	
+	private AjaxFormComponentUpdatingBehavior buildStandardFormComponentUpdateBehavior(final String event, final String response)
+	{
+	
+	return new AjaxFormComponentUpdatingBehavior(event)
+		{
+		
+		// issue 212
+			/* (non-Javadoc)
+			 * @see org.apache.wicket.ajax.form.AjaxFormComponentUpdatingBehavior#onUpdate(org.apache.wicket.ajax.AjaxRequestTarget)
+			 */
+			@Override
+			protected void onUpdate(AjaxRequestTarget target)
+				{	
+				switch (response)
+					{
+				
+					case "updateIsExtraVial" :
+						// issue 315
+						/* if (! worklist.getIsExtraVial())
+							{
+							for (Map.Entry<String, String> entry : worklist.getControlsMovedMap().entrySet()) 
+								{
+								   if (entry.getKey().contains("ExtraVial"))
+							   			{
+									    worklist.getControlsMovedMap().remove(entry.getKey());
+									   
+									    break;
+								   		}
+								}
+							}*/
+						   originalWorklist.getControlsMovedMap().clear();
+						   target.appendJavaScript(StringUtils.makeAlertMessage("Please make sure to hit Update Controls to see the proper changes"));
+					    break;
+					}
+				}
+		};
+	}
 	}
