@@ -273,6 +273,7 @@ public class PlateListHandler implements Serializable
 				
 				try
 					{
+					
 					if (calcit == j    && item.getGroup() != null && !StringUtils.isEmptyOrNull(item.getSampleName()) && !StringUtils.isEmptyOrNull(item.getGroup().getParent().getPoolTypeA() )  &&  (!(item.getGroup().getParent().getIsExtraVial() && item.getSampleName().contains(item.getGroup().getParent().getPoolTypeA()   ))))
 						spacedList.add(uniqueItems.get(itemsAdded++));
 					else if (calcit == j  && (item.getGroup().getParent().getIsExtraVial() && item.getSampleName().contains(item.getGroup().getParent().getPoolTypeA()   )))   
@@ -282,18 +283,18 @@ public class PlateListHandler implements Serializable
 					    	spacedList.add(uniqueItems.get(itemsAdded++));
 							spacedList.add(   new WorklistItemSimple()    );
 							String addQCMP = bothQCMP ? " CS000QCMP" :"";
-							sampleNameExtraVial = spacedList.get(itemsAdded-1).getSampleName() + addQCMP +" Extra Vial";
+							sampleNameExtraVial = item.getSampleName() + addQCMP +" Extra Vial";
 							sampleTypeExtraVial = spacedList.get(itemsAdded-1).getSampleType();
 							groupExtraVial = spacedList.get(itemsAdded-1).getGroup();
 							shortSampleNameExtraVial = spacedList.get(itemsAdded-1).getShortSampleName();
-							spacedList.get(itemsAdded).setSampleName(sampleNameExtraVial);
-							spacedList.get(itemsAdded).setSampleType(sampleTypeExtraVial);
-							spacedList.get(itemsAdded).setShortSampleName(sampleNameExtraVial);
-							spacedList.get(itemsAdded).setGroup(groupExtraVial);
+							spacedList.get(j+ 1).setSampleName(sampleNameExtraVial);
+							spacedList.get(j + 1).setSampleType(item.getSampleType());
+							spacedList.get(j + 1).setShortSampleName(sampleNameExtraVial);
+							spacedList.get(j+ 1).setGroup(item.getGroup());
 							reservedPlaceExtraVial = itemsAdded;
 							j++; 
 							alreadyInExtraVial = true;
-					    	}
+					    	}    
 					    else 
 					    	{
 					    	spacedList.add(uniqueItems.get(itemsAdded++));

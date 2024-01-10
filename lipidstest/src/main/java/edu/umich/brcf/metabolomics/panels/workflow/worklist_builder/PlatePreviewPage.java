@@ -430,6 +430,7 @@ public class PlatePreviewPage extends AbstractFormDialog
 				    	{			    	
 				    	try
 			            	{
+				    		wpMain.worklist.setDidDrop(true);
 				    		if (cameFromHolder)
 				    			{
 				    		 	if (StringUtils.isEmptyOrNull(pLabelHoldForCell.getDefaultModelObjectAsString()) || pLabelHoldForCell.getDefaultModelObjectAsString().contains("Drag Control")  )
@@ -437,6 +438,8 @@ public class PlatePreviewPage extends AbstractFormDialog
 						    		target.appendJavaScript(edu.umich.brcf.shared.util.io.StringUtils.makeAlertMessage("There is no control in the holding position.   Please drag a control to the holding position if you wish to move a control to a different page."));	
 							    	return;
 							    	}
+				    		 	
+				    		 	 
 				    			 thePrevSampleName = pLabelHoldForCell.getDefaultModelObjectAsString();
 					             prevItem = itemHoldforCell;
 					             String controlTitlee = WorklistFieldBuilder.assembleStyleTag(prevItem, true);
@@ -590,6 +593,12 @@ public class PlatePreviewPage extends AbstractFormDialog
 			                if (cameFromPreview)
 			                	cameFromPreview = false;
 			                target.appendJavaScript(edu.umich.brcf.shared.util.io.StringUtils.makeAlertMessage("The control:" + item.getSampleName().replace("CS00000MPCS000QCMP", "CS00000MP CS000QCMP").replace("CS00000MP        CS000QCMP" ,"CS00000MP CS000QCMP") + " has been moved to position:" + item.getSamplePosition()));		                			                		            	
+			            	
+			                ////
+			    		 	//// issue 315 for update extra vial
+			                if ( item.getSampleName().contains("Extra Vial"))
+			                    wpMain.worklist.setItemExtraVialNegPostion(item.getSamplePosition());
+			    		 	////
 			            	}
 		            	catch(Exception e)       
 			            	{

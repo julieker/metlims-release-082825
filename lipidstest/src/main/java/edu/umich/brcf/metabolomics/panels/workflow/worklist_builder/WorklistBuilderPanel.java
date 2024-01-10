@@ -11,6 +11,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
 import org.apache.wicket.ajax.AbstractDefaultAjaxBehavior;
 import org.apache.wicket.ajax.AjaxRequestTarget;
 import org.apache.wicket.ajax.form.AjaxFormComponentUpdatingBehavior;
@@ -139,9 +140,10 @@ public class WorklistBuilderPanel extends Panel
 		private Boolean  controlsVisible = false, samplesVisible = false, groupsVisible = false; 
 		private IndicatingAjaxLink hideAllButton, controlsVisibleButton, samplesVisibleButton, groupsVisibleButton;
 		private IndicatingAjaxLink randomizeSamplesButton;
-		private ValidatingAjaxExcelDownloadLink downloadListButton;
+		public ValidatingAjaxExcelDownloadLink downloadListButton;
 		String msg = "";
 		private ModalWindow modal1; 
+		//boolean gDidDrop = false;
 		final PlatePreviewPage platePreviewPageDialog;	
 		List <String> availableInstruments= new ArrayList <String> ();
 		WorklistBuilderForm(String id, PrepData prepData)
@@ -268,9 +270,19 @@ public class WorklistBuilderPanel extends Panel
 				    {
 					setMultiPart(true);
 				    AjaxRequestTarget target = (AjaxRequestTarget) handler;
-				    target.add(wpMain);
-				    if (!worklist.getIs96Well())
+				    if (worklist.getDidDrop()) 
 				    	{
+				    	addControlsPanel.originalWorklist.setDidDrop(true);
+				    	target.appendJavaScript(StringUtils.makeAlertMessage("You have moved some controls.  Please hit update controls"));
+				    	worklist.setDidDrop(false);
+				    	};
+				    /*System.out.println("1.... okay get diddrop onclose:" + worklist.getDidDrop());*/
+				    target.add(wpMain);
+				  //  target.add(downloadListButton);
+				    
+				 //   System.out.println("2.... okay get diddrop onclose:" + worklist.getDidDrop());
+				    if (!worklist.getIs96Well())
+				    	{   
 				    	plateListHandler.addLastControlRepeater(worklist);
 				    	plateListHandler.updateWorkListItemsMoved(worklist);
 				    	// issue 229
@@ -281,6 +293,9 @@ public class WorklistBuilderPanel extends Panel
 				    else 
 				    	plateListHandler.check96WellsUpdate(worklist.getItems());
 				    grabUnusedInj ();
+				   // System.out.println("3.... okay get diddrop onclose:" + worklist.getDidDrop());
+				  //  gDidDrop = worklist.getDidDrop();
+				  //  worklist.rebuildEverything();
 				    }
 					
 				@Override
@@ -1010,12 +1025,13 @@ public class WorklistBuilderPanel extends Panel
 							    redoPlatePListView ();
 							    plateListHandler.check96WellsUpdate(worklist.getItems());
 							    plateListHandler.addLastControlRepeater(worklist);
-							    
+							    break;
 							    //target.add(platePreviewPageDialog);
 						    case "updateStartPlate":
 						    	prevStartPlate = worklist.getStartPlate();
 						    	// issue 205 clear anything that is moved when starting from a new plate
 						    	worklist.getControlsMovedMap().clear();
+						    	worklist.rebuildEverything(); //issue 315
 						    	break;
 						    case "updateChangeDefaultInjVol" :
 						    	target.add(defaultInjectionVolFld);
@@ -1165,12 +1181,18 @@ public class WorklistBuilderPanel extends Panel
 							    	form.addGroupsPanel.extraVialBox.setEnabled(false);
 							    worklist.setIsExtraVial(form.addGroupsPanel.extraVialBox.isEnabled());
 							    target.add(form.addGroupsPanel.extraVialBox);
-						
-								break;
+							   // target.appendJavaScript(StringUtils.makeAlertMessage("You have changed the Polarity to:" + worklist.getSelectedMode() + ".  Please hit update controls to see the most current worklist.  Note, you will not be able to download until you hit update controls."));
+								//worklist.setDidDrop(true);
+							    // jk
+							    worklist.getControlsMovedMap().clear();
+							    worklist.rebuildEverything(); 
+							    target.add(form);    
+							    break;
 							case "updateForPlatePos":
 								agPanel.updateIddaList();
 							    target.add(agPanel.textAreaIdda);
-								break;
+								//worklist.rebuildEverything();// issue 315
+							    break;
 							//case "updateIsExtraVial" :
 								// issue 315
 								/* if (! worklist.getIsExtraVial())
@@ -1392,15 +1414,18 @@ public class WorklistBuilderPanel extends Panel
 		protected ValidatingAjaxExcelDownloadLink buildExcelDownloadLink(String linkId, final WorklistSimple worklist)
 			{
 			String ii = "2";
+			//worklist.rebuildEverything();// issue 315
 			IWriteableSpreadsheetReturnStream writer = new MsWorklistWriter( worklist, wp );// issue 450
 			// issue 39
 			ValidatingAjaxExcelDownloadLink link = new ValidatingAjaxExcelDownloadLink(linkId, writer)
 				{
 				@Override
-				public boolean isEnabled() 
+				public boolean isEnabled()    
 					{ 
+					//System.out.println("hhere is getdrop:" + addSamplesPanel.originalWorklist.getDidDrop() + " " + worklist.getDidDrop() + " " + addControlsPanel.originalWorklist.getDidDrop() + " " +  " " +  gDidDrop);
 					//return true; 
-					return worklist.getSelectedInstrument() != null;
+					//return worklist.getSelectedInstrument() != null && !worklist.getDidDrop() && !gDidDrop ;
+					return worklist.getSelectedInstrument() != null ;
 					} //!worklist.getItems().isEmpty(); }
 
 				// Artifact of upgrade -- not called by validating button
@@ -1420,7 +1445,6 @@ public class WorklistBuilderPanel extends Panel
 				public boolean validate()
 					{
 					// issue 212
-				
 					idsVsReasearcherNameMap =
 					     sampleService.sampleIdToResearcherNameMapForExpId(worklist.getSampleGroup(0).getExperimentId());								
 					worklist.populateSampleName(worklist,idsVsReasearcherNameMap );
@@ -1428,10 +1452,13 @@ public class WorklistBuilderPanel extends Panel
 						return false;
 					persistWorksheetToDatabase();
 					worklist.setWorksheetTitle("");
+					
 					return true;
 					}
 				};		
 			link.setOutputMarkupId(true);
+			/// issue 315
+			
 			return link;				
 			}
 				

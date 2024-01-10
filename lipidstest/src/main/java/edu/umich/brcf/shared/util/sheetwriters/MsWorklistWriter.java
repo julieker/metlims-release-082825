@@ -299,7 +299,22 @@ public class MsWorklistWriter extends SpreadSheetWriter implements Serializable,
 			if (worklist.getPoolTypeA() == null)
 		        return null;
 			// issue 27
-			if (item.getSampleName().contains(worklist.getPoolTypeA()))
+			if ( worklist.getIsExtraVial()  && item.getSampleName().contains(worklist.getPoolTypeA()) && !StringUtils.isEmptyOrNull(worklist.getWorksheetTitle())   )
+				{
+				// issue 315
+				String calcSamplePosition = 
+						worklist.getIsExtraVial() &&
+						item.getSampleName().contains(worklist.getPoolTypeA()) ?
+						worklist.getItemExtraVialNegPostion() : item.getSamplePosition();		
+				calcSamplePosition = 
+						worklist.getIsExtraVial() &&
+						worklist.getBothQCMPandMP() &&
+						item.getSampleName().contains("CS000QCMP") ?
+						worklist.getItemExtraVialNegPostion() : calcSamplePosition;
+				calcSamplePosition = worklist.getWorksheetTitle().contains("Worklist Builder Sheet - Neg") && !worklist.getWorksheetTitle().contains("CC") && worklist.getIsExtraVial()? calcSamplePosition : item.getSamplePosition();
+				return calcSamplePosition;
+				}
+			else if (item.getSampleName().contains(worklist.getPoolTypeA()))
 				return item.getSamplePosition();
 			}
 		return null;

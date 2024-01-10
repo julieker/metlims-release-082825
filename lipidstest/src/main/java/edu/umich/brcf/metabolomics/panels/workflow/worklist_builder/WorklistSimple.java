@@ -47,6 +47,7 @@ public class WorklistSimple implements Serializable
 	String worklistName = "values";
 	private String selectedPlatform  = null, selectedInstrument = null, selectedMode =  "Positive";
 	private String runDate = "";
+	private Boolean didDrop = false; // issue 315
 	private String defaultInjectionVol = "5.0";
 	private String startSequence = "1";
 	private String defaultMethodFileName = "";
@@ -134,6 +135,17 @@ public class WorklistSimple implements Serializable
     // issue 247
     private String worksheetTitle ;
     private String instrumentName ;
+    
+    // issue 315
+    public boolean getDidDrop()
+    	{
+    	return this.didDrop;
+    	}
+    
+    public void setDidDrop(Boolean didDrop)
+		{
+    	this.didDrop =  didDrop;
+		}
     
     // issue 247
     public String getWorksheetTitle()

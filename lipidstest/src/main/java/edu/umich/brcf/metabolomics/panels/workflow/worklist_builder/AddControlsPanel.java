@@ -59,6 +59,7 @@ public class AddControlsPanel extends Panel
 	// issue 255
     protected void onBeforeRender() 
 	    {
+    	
 	     if (gWp != null && originalWorklist != null && originalWorklist.getItems().size() > 0)                          
 	     	gWp.form.plateListHandler.addLastControlRepeater(originalWorklist);     
 	     super.onBeforeRender();         
@@ -71,6 +72,7 @@ public class AddControlsPanel extends Panel
 		modal1 = ModalCreator.createModalWindow("modal1", 800, 320);
 		add(modal1);
 		originalWorklist = worklist;
+		
 		originalWorklist.initializeControls();			
 		container.setOutputMarkupId(true);
 		container.setOutputMarkupPlaceholderTag(true);
@@ -405,6 +407,7 @@ public class AddControlsPanel extends Panel
 	
 	private IndicatingAjaxLink buildBuildButton(String id, final WorklistControlGroup item, final WebMarkupContainer container, WorklistBuilderPanel wp)
 		{
+	//	originalWorklist.setDidDrop(false);// issue 315
 		return new IndicatingAjaxLink <Void> (id)
 			{
 			public boolean isVisible()
@@ -528,6 +531,9 @@ public class AddControlsPanel extends Panel
 		    	wp.form.agPanel.updateIddaList ();
 		    	wp.form.grabUnusedInj ();
 		    	refreshPage(target);
+		      //  originalWorklist.setDidDrop(false);// issue 315
+			   // wp.form.gDidDrop = false;// issue 315
+		        target.add(wp);// issue 315
 				}
 			};
 		}

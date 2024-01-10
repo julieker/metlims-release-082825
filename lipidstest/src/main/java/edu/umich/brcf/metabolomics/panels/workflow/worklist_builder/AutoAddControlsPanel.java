@@ -855,6 +855,9 @@ public class AutoAddControlsPanel extends Panel
 			    wp.form.grabUnusedInj ();
 			    refreshPage(target);	
 			    target.add(wp.form.agPanel.textAreaIdda);
+			    //worklist.setDidDrop(false);// issue 315
+			   // wp.form.gDidDrop = false; // issue 315
+			    target.add(wp);// issue 315
 		        }
 	        };
         }
@@ -2449,7 +2452,13 @@ public class AutoAddControlsPanel extends Panel
 								}
 							}*/
 						   originalWorklist.getControlsMovedMap().clear();
-						   target.appendJavaScript(StringUtils.makeAlertMessage("Please make sure to hit Update Controls to see the proper changes"));
+						   target.appendJavaScript(StringUtils.makeAlertMessage("Please make sure to hit Update Controls to see the proper changes.  Note, you will not be able to download the worklist until you hit update controls"));
+						   //gWp.form.gDidDrop = true;
+						   // issue 315
+						   originalWorklist.rebuildEverything();
+						   System.out.println("okay did rebuild");
+						   target.add(gWp);
+						   target.add(gWp.form.downloadListButton);
 					    break;
 					}
 				}

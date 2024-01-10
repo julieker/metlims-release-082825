@@ -397,6 +397,7 @@ public class AddSamplesPanel extends Panel
 	// issue 464
 	private IndicatingAjaxLink buildBuildButton(String id, final WorklistSampleGroup item, final WebMarkupContainer container, WorklistBuilderPanel wp)
 		{
+
 		return new IndicatingAjaxLink <Void> (id)
 			{
 			public boolean isVisible()
@@ -544,6 +545,9 @@ public class AddSamplesPanel extends Panel
 				    	}
 				    }
 			    wp.form.grabUnusedInj ();
+			   // originalWorklist.setDidDrop(false);// issue 315
+			  //  wp.form.gDidDrop = false;// issue 315
+			    target.add(wp);// issue 315
 				}
 			protected void onComponentTag(final ComponentTag tag)
 				{
