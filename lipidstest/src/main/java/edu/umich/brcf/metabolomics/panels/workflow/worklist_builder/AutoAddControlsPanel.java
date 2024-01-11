@@ -2452,7 +2452,7 @@ public class AutoAddControlsPanel extends Panel
 								}
 							}*/
 						   originalWorklist.getControlsMovedMap().clear();
-						   target.appendJavaScript(StringUtils.makeAlertMessage("Please make sure to hit Update Controls to see the proper changes.  Note, you will not be able to download the worklist until you hit update controls"));
+						   target.appendJavaScript(StringUtils.makeAlertMessage("Please make sure to hit Update Controls to see the proper changes."));
 						   //gWp.form.gDidDrop = true;
 						   // issue 315
 						   originalWorklist.rebuildEverything();
