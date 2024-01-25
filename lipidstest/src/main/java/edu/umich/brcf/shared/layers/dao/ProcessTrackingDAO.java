@@ -298,6 +298,31 @@ public class ProcessTrackingDAO extends BaseDAO
 				return null;     
 		return maxOnHoldDateForSection.get(0).toString();                    	     		
 		}    
+    ////////////////
+	// issue 318
+	//////////////////////////////////////////////////////////////////
+	
+	public Map <String, String> populateAssayShortHandMap()
+		{
+		Map <String, String> assayShortHandMap = new HashMap <String, String> ();
+		Query query = getEntityManager().createNativeQuery("select distinct assay_id, assay_shorthand from assayshorthand  ");		
+		List <Object[]> sampleTypeList = query.getResultList();
+		for (Object [] obj :sampleTypeList )
+			{
+			assayShortHandMap.put((String) obj[0], (String) obj[1]);
+			}
+		
+		return  assayShortHandMap;		
+		}
+	
+	
+	
+	
+	///////////////////////////////////////////////////////////////////
+	
+	
+	
+	
 	
 	public List<ProcessTrackingDetails> loadAllTasksAssigned(String expId, String assayDescId , boolean allExpAssay, String assignedTo, boolean isCurrent, boolean isInProgress, boolean isOnHold, boolean isComplete, boolean isInqueue, boolean isGantt)
 		{
@@ -399,22 +424,22 @@ public class ProcessTrackingDAO extends BaseDAO
 		  i=0;
 		  for (ProcessTrackingDetails ptd : ptdListWF) 
 			  {
-			  if (i==0)       
+			  if (i==0 && !isGantt)          
 					{
-					prevExp= "";
-				    prevAssay = "";  
+				    ptdListWFTemp.add(new ProcessTrackingDetails(" ", null, null, null, " ",  null,  ptd.getExperiment(), null, " ", ptd.getAssay(), " ", null, 
+							null)); 
 					} 
-			  else if (i>0 && !isGantt)
+			  else if (i>0 && !isGantt)   
 					{
 					if ( (!prevAssay.equals(ptd.getAssay().getAssayId()) || !prevExp.equals(ptd.getExperiment().getExpID()))  )   
-						ptdListWFTemp.add(new ProcessTrackingDetails(" ", null, null, null, " ",  null,  null, null, " ", null, " ", null, 
+						ptdListWFTemp.add(new ProcessTrackingDetails(" ", null, null, null, " ",  null,  ptd.getExperiment(), null, " ", ptd.getAssay(), " ", null, 
 										null));
 					} 
 			  ptdListWFTemp.add(ptd);
 			  prevExp = ptd.getExperiment().getExpID();    
 			  prevAssay = ptd.getAssay().getAssayId();
 			  i++;    
-			  }   
+			  }  
 		 
 		ptdListWF = new ArrayList <ProcessTrackingDetails> ();
 		ptdListWF.addAll(ptdListWFTemp);
@@ -423,7 +448,7 @@ public class ProcessTrackingDAO extends BaseDAO
 	
 	// issue 298
 	 public List<ProcessTrackingDetails> addBlankLinksToPtdList (List<ProcessTrackingDetails> ptdListWF, boolean isGantt)
-	 	{
+	     {
 		  int i=0;
 		  String prevExp = "";
 		  String prevAssay = "";
@@ -432,34 +457,28 @@ public class ProcessTrackingDAO extends BaseDAO
 		  ///
 		  int sizee = ptdListWFTemp.size();
 		  
-		  // issue 298
-		/*  for (i=0; i<sizee; i++ )
-		  	{
-			if (ptdListWF.get(i).getJobid().length() < 7)  
-			    ptdListWF.remove(i);	
-		  	}*/
-		  
 		  i= 0;
 		  for (ProcessTrackingDetails ptd : ptdListWF) 
 			  {
-			  if (i==0)       
+			
+			  if (i==0 && !isGantt)          
 					{
-					prevExp= "";
-				    prevAssay = "";  
+				    ptdListWFTemp.add(new ProcessTrackingDetails(" ", null, null, null, " ",  null,  ptd.getExperiment(), null, " ", ptd.getAssay(), " ", null, 
+							null)); 
 					} 
-			  else if (i>0 && !isGantt)
-					{
-				    initializeProcessKids(ptd);
+			  else if (i>0 && !isGantt)   
+				
 					if ( (!prevAssay.equals(ptd.getAssay().getAssayId()) || !prevExp.equals(ptd.getExperiment().getExpID()))  )   
-						ptdListWFTemp.add(new ProcessTrackingDetails(" ", null, null, null, " ",  null,  null, null, " ", null, " ", null, 
+					{	ptdListWFTemp.add(new ProcessTrackingDetails(" ", null, null, null, " ",  null,  ptd.getExperiment(), null, " ", ptd.getAssay(), " ", null, 
 										null));
 					} 
-			  ptdListWFTemp.add(ptd);
+
+			  ptdListWFTemp.add(ptd);     
 			  prevExp = ptd.getExperiment().getExpID();    
 			  prevAssay = ptd.getAssay().getAssayId();
 			  i++;    
 			  }       
-		 
+		  
 		return  ptdListWFTemp;
 		
 	 	}
@@ -732,48 +751,48 @@ public class ProcessTrackingDAO extends BaseDAO
 
 	// issue 292
 	public void doMoveAhead(String wfID, String expID, String assayId, int increment, int trackingorder, String status, String dateToPropagateAgainst)
-	{
-	boolean movedownInProcess = false;
-		// issue 292 if you change completed make sure the task below in process is actually + 1
-	Query query = 	getEntityManager().createNativeQuery("select detail_order from tracking_tasks_details  where wf_id = ?1 and exp_id = ?2 " + " and assay_id = ?3 " + " and detail_order =?5 and status = 'In progress'  order by 1 " ).setParameter(1, wfID).setParameter(2, expID).setParameter(3, assayId).setParameter(5, trackingorder + 1);	
-	if (query.getResultList().size() == 0)  
 		{
-		movedownInProcess = false;
-		}
-	else
-		{
-		movedownInProcess = true;
-		}
+		boolean movedownInProcess = false;
+			// issue 292 if you change completed make sure the task below in process is actually + 1
+		Query query = 	getEntityManager().createNativeQuery("select detail_order from tracking_tasks_details  where wf_id = ?1 and exp_id = ?2 " + " and assay_id = ?3 " + " and detail_order =?5 and status = 'In progress'  order by 1 " ).setParameter(1, wfID).setParameter(2, expID).setParameter(3, assayId).setParameter(5, trackingorder + 1);	
+		if (query.getResultList().size() == 0)  
+			{
+			movedownInProcess = false;
+			}
+		else
+			{
+			movedownInProcess = true;
+			}
+		
+		// issue 287
+		query = 	getEntityManager().createNativeQuery("select detail_order from tracking_tasks_details  where wf_id = ?1 and exp_id = ?2 " + " and assay_id = ?3 " + " and detail_order >?5 and status in ('On hold', 'Completed') and rownum = 1 order by 1 " ).setParameter(1, wfID).setParameter(2, expID).setParameter(3, assayId).setParameter(5, trackingorder);
+		int trackOrder = 0;  
+		if (query.getResultList().size() == 0)  
+		    query = getEntityManager().createNativeQuery("select detail_order from tracking_tasks_details  where wf_id = ?1 and exp_id = ?2 " + " and assay_id = ?3 " + " and detail_order >?5 and status = 'In queue' order by 1 " ).setParameter(1, wfID).setParameter(2, expID).setParameter(3, assayId).setParameter(5, trackingorder);
 	
-	// issue 287
-	query = 	getEntityManager().createNativeQuery("select detail_order from tracking_tasks_details  where wf_id = ?1 and exp_id = ?2 " + " and assay_id = ?3 " + " and detail_order >?5 and status in ('On hold', 'Completed') and rownum = 1 order by 1 " ).setParameter(1, wfID).setParameter(2, expID).setParameter(3, assayId).setParameter(5, trackingorder);
-	int trackOrder = 0;  
-	if (query.getResultList().size() == 0)  
-	    query = getEntityManager().createNativeQuery("select detail_order from tracking_tasks_details  where wf_id = ?1 and exp_id = ?2 " + " and assay_id = ?3 " + " and detail_order >?5 and status = 'In queue' order by 1 " ).setParameter(1, wfID).setParameter(2, expID).setParameter(3, assayId).setParameter(5, trackingorder);
-
-	else 
-		{
-		trackOrder = Integer.parseInt(query.getResultList().get(0).toString());
-		query = getEntityManager().createNativeQuery("select detail_order from tracking_tasks_details  where wf_id = ?1 and exp_id = ?2 " + " and assay_id = ?3 " + " and detail_order >?5 and detail_order < ?6 and status = 'In queue' order by 1 " ).setParameter(1, wfID).setParameter(2, expID).setParameter(3, assayId).setParameter(5, trackingorder).setParameter(5, trackingorder).setParameter(6, trackOrder);
-		}
-	List <String> detailOrdersList  = query.getResultList();
-	for (int i = 0; i < detailOrdersList.size(); i++)   
-		{
-		// issue 287 use i+1 for increment
-		Query query2 = getEntityManager().createNativeQuery("update tracking_tasks_details set date_started = to_date(?6, 'mm/dd/yyyy') + ?4 " + " where wf_id = ?1 and exp_id = ?2 " + " and assay_id = ?3 " + " and detail_order =?5 and status = 'In queue' " ).setParameter(1, wfID).setParameter(2, expID).setParameter(3, assayId).setParameter(4, movedownInProcess ? i + 1 : i).setParameter(5, detailOrdersList.get(i)).setParameter(6, dateToPropagateAgainst);
-		query2.executeUpdate();
-		}      
-	
-    if (status.equals("Completed"))                               
-		// issue 277
-		{  
-		query = getEntityManager().createNativeQuery("update tracking_tasks_details set status=  'In progress' " +  " where wf_id = ?1 and exp_id = ?2 " + " and assay_id = ?3 " + " and detail_order = ?5 and status = 'In queue' " ).setParameter(1, wfID).setParameter(2, expID).setParameter(3, assayId).setParameter(5, (trackingorder+ 1));
-		query.executeUpdate();	  
-		}  
-    // take care of in process right after completed         
-    Query query2 = getEntityManager().createNativeQuery("update tracking_tasks_details set date_started = to_date(?6, 'mm/dd/yyyy')  " + " where wf_id = ?1 and exp_id = ?2 " + " and assay_id = ?3 " + " and detail_order = ?5 and status = 'In progress' " ).setParameter(1, wfID).setParameter(2, expID).setParameter(3, assayId).setParameter(5, (trackingorder + 1)).setParameter(6, dateToPropagateAgainst);
-	query2.executeUpdate();             
-	}        
+		else 
+			{
+			trackOrder = Integer.parseInt(query.getResultList().get(0).toString());
+			query = getEntityManager().createNativeQuery("select detail_order from tracking_tasks_details  where wf_id = ?1 and exp_id = ?2 " + " and assay_id = ?3 " + " and detail_order >?5 and detail_order < ?6 and status = 'In queue' order by 1 " ).setParameter(1, wfID).setParameter(2, expID).setParameter(3, assayId).setParameter(5, trackingorder).setParameter(5, trackingorder).setParameter(6, trackOrder);
+			}
+		List <String> detailOrdersList  = query.getResultList();
+		for (int i = 0; i < detailOrdersList.size(); i++)   
+			{
+			// issue 287 use i+1 for increment
+			Query query2 = getEntityManager().createNativeQuery("update tracking_tasks_details set date_started = to_date(?6, 'mm/dd/yyyy') + ?4 " + " where wf_id = ?1 and exp_id = ?2 " + " and assay_id = ?3 " + " and detail_order =?5 and status = 'In queue' " ).setParameter(1, wfID).setParameter(2, expID).setParameter(3, assayId).setParameter(4, movedownInProcess ? i + 1 : i).setParameter(5, detailOrdersList.get(i)).setParameter(6, dateToPropagateAgainst);
+			query2.executeUpdate();
+			}      
+		
+	    if (status.equals("Completed"))                               
+			// issue 277
+			{  
+			query = getEntityManager().createNativeQuery("update tracking_tasks_details set status=  'In progress' " +  " where wf_id = ?1 and exp_id = ?2 " + " and assay_id = ?3 " + " and detail_order = ?5 and status = 'In queue' " ).setParameter(1, wfID).setParameter(2, expID).setParameter(3, assayId).setParameter(5, (trackingorder+ 1));
+			query.executeUpdate();	  
+			}  
+	    // take care of in process right after completed         
+	    Query query2 = getEntityManager().createNativeQuery("update tracking_tasks_details set date_started = to_date(?6, 'mm/dd/yyyy')  " + " where wf_id = ?1 and exp_id = ?2 " + " and assay_id = ?3 " + " and detail_order = ?5 and status = 'In progress' " ).setParameter(1, wfID).setParameter(2, expID).setParameter(3, assayId).setParameter(5, (trackingorder + 1)).setParameter(6, dateToPropagateAgainst);
+		query2.executeUpdate();             
+		}        
 	
 	
 	// issue 277 

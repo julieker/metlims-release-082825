@@ -1,7 +1,7 @@
 <head>
 <style> 
 table.scroll {
-    /* width: 100%; */ /* Optional */
+    /* width: 100%;  /* Optional */
     /* border-collapse: collapse; */
     border-spacing: 0;
     border: 2px solid black;
@@ -52,9 +52,9 @@ section {
   position: relative;
  /* border: none;*/
   
-border-right: none;
- /* border-left: 1px solid #000;
-  border-right: 1px solid #000;*/
+/* border-right: none;*/
+ /* border-left: 1px solid #000;*/
+  border-right: 1px solid white;
   
   padding-top: 43px;    
  
@@ -87,7 +87,7 @@ border-top:1px solid #eee;
   color: #000;      
  /* padding: 10px 25px; */
  /* padding: 4px 25px; */
- padding: 1px 8px 1px 8px;       
+ padding: 1px 12px 1px 1px;       
 }
 th {
   height: 0;
@@ -103,9 +103,9 @@ th div{
   background: transparent;
   color: #fff;
   /* padding: 9px 25px; */
-  padding: 4px 25px;
+  padding: 4px 4px;
   top: 0;
-  margin-left: -25px;
+  margin-left: 0px;
   line-height: normal;
   border: none;
   /*
@@ -188,7 +188,7 @@ th:first-child div{
   
   <div class="container">
 
-     <table  >
+     <table>   
      
        <thead>
         <tr>
@@ -202,14 +202,14 @@ th:first-child div{
             <div>Assay </div>        
           </th>
           
-            <th style= "width:101px; ">
+            <th >
            Contact and PI
-            <div  style= "width:100px; " >Contact and PI </div>
+            <div  >Contact and PI </div>
           </th>
           
-              <th style= "width:101px; ">
+              <th >
            Service Request ID
-            <div  style= "width:100px; " >Service Request ID </div>
+            <div  >Service Request ID </div>
           </th>
           
             <th>
@@ -283,16 +283,21 @@ th:first-child div{
         <a wicket:id = "eLink">
         <span wicket:id = "experimentID">Huckleberry Finn</span>     
         </a> 
+      
+          <a   wicket:id="expandComments"   href = "#"  style="text-decoration: none;">    
+			        <span style = "margin-left : 20px; color : blue; font-size : 90%; font-weight : 800"  value = "&nbsp;+&nbsp;" wicket:id="linktext"/>
+			      </a>
+		      
         </td>
         <td><span wicket:id = "assayID">Huckleberry Finn</span></td>
-        <td style= "width:100px; "><span style= "width:100px; "  wicket:id = "ContactPI"></span></td>
-           <td><span wicket:id = "serviceRequest">Huckleberry Finn</span></td> 
-           <td><span wicket:id = "sampleType">Huckleberry Finn</span></td>     
-          <td><span wicket:id = "taskdescription">Huckleberry Finn</span></td>
-          <td><span wicket:id = "assignedto">Huckleberry Finn</span></td>
-		  <td><span wicket:id = "dateStarted">Huckleberry Finn</span></td>
+        <td wicket:id="tdContact" ><span   wicket:id = "ContactPI"></span></td>
+           <td wicket:id = "tdService" ><span wicket:id = "serviceRequest">Huckleberry Finn</span></td> 
+           <td wicket:id = "tdSampleType"><span wicket:id = "sampleType">Huckleberry Finn</span></td>     
+          <td wicket:id = "tdDescription"><span wicket:id = "taskdescription">Huckleberry Finn</span></td>
+          <td wicket:id = "tdAssignedTo" ><span wicket:id = "assignedto">Huckleberry Finn</span></td>
+		  <td wicket:id = "tdDateStarted"><span wicket:id = "dateStarted">Huckleberry Finn</span></td>
         
-           <td> <span wicket:id = "datecompleted">Mark Twain</span></td>
+           <td wicket:id = "tdDateCompleted"> <span wicket:id = "datecompleted">Mark Twain</span></td>
           
                    
            <td><span wicket:id = "status">(123) 456-7890</span></td>       

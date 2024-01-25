@@ -8,6 +8,7 @@ package edu.umich.brcf.metabolomics.panels.admin.progresstracking;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
@@ -19,10 +20,12 @@ import org.apache.wicket.ajax.form.AjaxFormComponentUpdatingBehavior;
 import org.apache.wicket.ajax.markup.html.AjaxLink;
 import org.apache.wicket.ajax.markup.html.form.AjaxCheckBox;
 import org.apache.wicket.extensions.ajax.markup.html.modal.ModalWindow;
+import org.apache.wicket.markup.ComponentTag;
 import org.apache.wicket.markup.html.WebMarkupContainer;
 import org.apache.wicket.markup.html.WebPage;
 import org.apache.wicket.markup.html.basic.Label;
 import org.apache.wicket.markup.html.form.DropDownChoice;
+import org.apache.wicket.markup.html.link.Link;
 import org.apache.wicket.markup.html.list.ListItem;
 import org.apache.wicket.markup.html.list.ListView;
 import org.apache.wicket.model.Model;
@@ -34,6 +37,7 @@ import com.mysql.jdbc.StringUtils;
 import edu.umich.brcf.metabolomics.layers.domain.Compound;
 import edu.umich.brcf.metabolomics.layers.service.CompoundService;
 import edu.umich.brcf.metabolomics.layers.service.InventoryService;
+import edu.umich.brcf.metabolomics.panels.lims.mixtures.MixtureInfo;
 import edu.umich.brcf.metabolomics.panels.lims.project.ProjectDetail2;
 import edu.umich.brcf.shared.layers.domain.ProcessTrackingDetails;
 import edu.umich.brcf.shared.layers.domain.Project;
@@ -61,7 +65,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 	
 	@SpringBean
 	AssayService assayService;     
-	
+	    
 	@SpringBean
 	MixtureService mixtureService;   
 	@SpringBean 
@@ -74,6 +78,10 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 	ProjectService projectService;
 	@SpringBean
 	ExperimentService experimentService;
+	// issue 318
+	String expAssayStr;
+	Map<String, String> isExpandedMap = new HashMap <String, String> (); //issue 318
+	Map<String, String> assayShortHandMap = new HashMap <String, String> (); //issue 318
 	
 	// issue 290
 	AjaxLink deleteAjaxLink;
@@ -107,11 +115,12 @@ public class ProgressTrackingAdminDetailPage extends WebPage
     String expID;
     Boolean existsOnHold = false;
     String callingLink = "";
-    
+        
     String assayDescID;
     ProcessTrackingDetails gPtd;
     Label cLabel ;
     List <ProcessTrackingDetails> glPTD = new ArrayList <ProcessTrackingDetails> ();
+    List <ProcessTrackingDetails> glPTDforComments = new ArrayList <ProcessTrackingDetails> ();
     List <ProcessTrackingDetails> glPTDAllExp = new ArrayList <ProcessTrackingDetails> ();
     int indexForDetail = 0;
    
@@ -129,10 +138,32 @@ public class ProgressTrackingAdminDetailPage extends WebPage
     AjaxCheckBox onHoldCheckBox;
     String gJobId = "";
     ProcessTrackingDetails gptd ;
+    Map <String, String> commentStringMap =  new HashMap<String, String>();
+    WebMarkupContainer tdContactWM;
+    WebMarkupContainer tdServiceWM;
+    WebMarkupContainer tdSampleType;
+    WebMarkupContainer tdDescription ;
+    WebMarkupContainer tdAssignedTo ;
+    WebMarkupContainer tdDateStarted ;
+    WebMarkupContainer tdDateCompleted ;
+    /*
+     * 
+     *    <td><span wicket:id = "sampleType">Huckleberry Finn</span></td>     
+          <td><span wicket:id = "taskdescription">Huckleberry Finn</span></td>
+          <td><span wicket:id = "assignedto">Huckleberry Finn</span></td>
+		  <td><span wicket:id = "dateStarted">Huckleberry Finn</span></td>
+     * 
+     * 
+     * 
+     * 
+     * 
+     */
     
+    AjaxLink lnk;
 	public ProgressTrackingAdminDetailPage(final String id) 
 		{
-		
+		// issue 318
+		assayShortHandMap = processTrackingService.populateAssayShortHandMap();
 	   // super(id); 
 		/////  set it back  setExpID("EX01266");
 		numSampleMap = buildNumberOfSamplesMap ();
@@ -147,19 +178,21 @@ public class ProgressTrackingAdminDetailPage extends WebPage
         modal2.setWidthUnit("em");
         modal2.setHeightUnit("em");   
         // issue 290
-        /// put back
+        /// issue 318
+        glPTDforComments = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), true, assignedTo, false, inProgress, onHold, true, inQueue, false);
         glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), true, assignedTo, false, inProgress, onHold, completed, inQueue, false);
         glPTDAllExp.addAll(glPTD);
+        commentStringMap = produceCommentMap ();    
         
      // issue 262
-    	  confirmBehavior = new 
+    	  confirmBehavior = new   
     	        AbstractDefaultAjaxBehavior() 
     		        { 
     		        @Override 
     				protected void respond(AjaxRequestTarget target) 
     		            {           
     				    try 
-    				        { 
+    				        {    
     				    	// issue 233 
     				        processTrackingService.deleteTrackingDetails(gPtd.getJobid());
     				        // issue 290
@@ -186,6 +219,9 @@ public class ProgressTrackingAdminDetailPage extends WebPage
     				        	    }
     				        	
     				        	}
+    				        glPTDforComments = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), true, assignedTo, false, inProgress, onHold, true, inQueue, false);
+    		            	commentStringMap = produceCommentMapForExpAssay (gPtd.getExperiment().getExpID(), gPtd.getAssay().getAssayId());
+    		             	 
     				        target.add(progressTrackingAdminDetailPage);
     				        } 
     				    catch (Exception e) 
@@ -252,14 +288,15 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 		 add(assayDescDD = buildAssayDescDropDown("assayDescDropDown"));
 		experimentDD.add(buildStandardFormComponentUpdateBehavior("change", "updateExperiment"));
 		assayDescDD.add(buildStandardFormComponentUpdateBehavior("change", "updateAssayDesc"));
-      
+        
+		
         modal2.setWindowClosedCallback(new ModalWindow.WindowClosedCallback()
         	{
             public void onClose(AjaxRequestTarget target)
             	{
+            	////commentStringMap = produceCommentMap ();    
             	if (callingLink.equals("projectDetails"))        
             	    return;
-            
             	List <ProcessTrackingDetails> lPTD = new ArrayList <ProcessTrackingDetails> ();
             	gptd = processTrackingService.loadById(gJobId);
             	processTrackingService.initializeProcessKids(gptd);
@@ -369,20 +406,28 @@ public class ProgressTrackingAdminDetailPage extends WebPage
             	lPTD = processTrackingService.addBlankLinksToPtdList (lPTD, false); 
             	glPTDAllExp.addAll(lPTD);            
             	// issue 298
-            	glPTD = processTrackingService.addBlankLinksToPtdList (glPTD, false);   
+            	glPTD = processTrackingService.addBlankLinksToPtdList (glPTD, false); 
+            	
+            	
+            	
+            	// issue 318
+             	glPTDforComments = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), true, assignedTo, false, inProgress, onHold, true, inQueue, false);
+            	commentStringMap = produceCommentMapForExpAssay (gptd.getExperiment().getExpID(), gptd.getAssay().getAssayId());
+             	 
             	target.add(progressTrackingAdminDetailPage);
             	}
         	}); 
+        	
         add(modal2);       
         
         
     	add( new AjaxLink<Void>("close")
-		{
-		public void onClick(AjaxRequestTarget target)
-			{ 
-			modal2.close(target);
-			}
-		});	
+			{
+			public void onClick(AjaxRequestTarget target)
+				{ 
+				modal2.close(target);
+				}
+			});	
         
 		///// issue 94
 		//// issue 120
@@ -413,6 +458,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 			    		             	}
 			    		    		});
 			    				modal1.show(target); 
+			    				
 			    				}
 			    			};
 			    		if (linkID.equals("eLink"))
@@ -420,108 +466,251 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 			    		return expLink;
 			    		}
 		        	
+		        
 		        	// issue 290
-		        	private AjaxLink buildLinkBlank(final String linkID) 
-		    		{
-		    		// issue 39
-		    		AjaxLink expLink;
-		    		expLink =  new AjaxLink <Void>(linkID)
-		    			{			    		
-		    			@Override
-		    			public void onClick(AjaxRequestTarget target)
-		    				{				
-		    				
-		    				}
-		    			};
-		    		if (linkID.equals("eLink"))
-		    		    expLink.add(new Label("experimentID", ""));
-		    		return expLink;
-		    		}
+		        	private AjaxLink buildLinkBlank(final String linkID, String expID, String assayId) 
+			    		{
+			    		// issue 39
+			    		AjaxLink expLink;
+			    		expLink =  new AjaxLink <Void>(linkID)
+			    			{			    		
+			    			@Override
+			    			public void onClick(AjaxRequestTarget target)
+			    				{				
+			    				
+			    				}
+			    			};
+			    		if (linkID.equals("eLink"))
+			    		    expLink.add(new Label("experimentID", expID + " " + assayId));
+			    		
+			    		return expLink;
+			    		}
+		        	
+		        	//// issue 318 
+		        
+		        	/////expandComments
+		        	    
+					private  AjaxLink buildExpandCommentsButton(String id, String expID, String assayId)    
+						{
+						
+						lnk  = new AjaxLink <Void>(id)
+						    {
+						    @Override
+						    public void onClick(AjaxRequestTarget target)
+						    	{
+						    	String lcommentsForExpAssay = "";
+						    	// issue 123
+						    	Iterator it = isExpandedMap.entrySet().iterator(); 
+						    	while (it.hasNext()) 
+									{ 
+								    Map.Entry pairs = (Map.Entry)it.next(); 
+								    if ( pairs.getKey().equals(expID + assayId))
+								        {
+								    	String expandIndicator = isExpandedMap.get(expID + assayId).equals("+") ? "-" : "+";
+								    	isExpandedMap.put(expID + assayId, expandIndicator);
+                                        break;
+								        }
+									}
+						    	
+						    	if (isExpandedMap.get(expID + assayId).equals("+"))	
+						    		  commentStringMap.put (expID+ assayId , commentStringMap.get(expID + assayId).length() <= 35 ? commentStringMap.get(expID + assayId) : commentStringMap.get(expID + assayId).substring(0, 35));
+						    	
+						    	if (isExpandedMap.get(expID + assayId).equals("-"))
+						    		commentStringMap = produceCommentMapForExpAssay (expID ,  assayId) ;
+							    target.add(progressTrackingAdminDetailPage );
+							         
+						    	}      
+						   
+						    };    
+						   // linktext
+						  //  labelModel = Model.of("+");
+						   // label = new Label("labelId", labelModel);
+							//label.setOutputMarkupId(true);
+						    
+						    lnk.add(new Label("linktext",(isExpandedMap.get(expID + assayId ))    ));
+						    return lnk;
+					    }     
+		        	
+		        	
+		        	////////////////////////////////////////////////////////////////////
+					
+					
+					private  AjaxLink buildExpandCommentsButtonBlank(String id)    
+						{
+						AjaxLink lnk;
+						lnk  = new AjaxLink <Void>(id)
+						    {
+						    @Override
+						    public void onClick(AjaxRequestTarget target)
+						    	{
+						    	
+						    	
+						    	}
+						   
+						    };
+						   // linktext
+						  //  labelModel = Model.of("+");
+						   // label = new Label("labelId", labelModel);
+							//label.setOutputMarkupId(true);
+						    lnk.add(new Label("linktext"," "));
+						    return lnk;
+					    }
+
+					////////////////////////////////////////////////////////////////////
 		        	
 		        	
 					public void populateItem(final ListItem listItem)    
-						{		
+						{	
 						Label assayIDLabel;						
 					    listItem.setEscapeModelStrings(false) ;        
 						final ProcessTrackingDetails procTracDetails = (ProcessTrackingDetails) listItem.getModelObject();							     
 						AjaxLink exAssayLink;
-						if (procTracDetails.getJobid().length() < 7)        
-							{
-							listItem.add(new Label("ContactPI",    new Model ("---")) );
-							listItem.add(new Label("sampleType", new Model ("--- ")));    
-							listItem.add(exAssayLink = buildLinkBlank("eLink"));
-							listItem.add(assayIDLabel = new Label("assayID", new Model(" <br><br><br>")));
-							assayIDLabel.setEscapeModelStrings(false);
-						     
-							//procTracDetails.getAssay().getAssayId()   
+						AjaxLink commentExpandLink;
+						
+						// issue 318
+						tdContactWM = new WebMarkupContainer("tdContact")
+								{
 							
+								};
+						tdServiceWM = new WebMarkupContainer("tdService")
+								{
+							
+								};
+						tdSampleType = new WebMarkupContainer("tdSampleType")
+								{
+							
+								};
+						tdDescription = new WebMarkupContainer("tdDescription")
+								{
+							
+								};
+						tdAssignedTo = new WebMarkupContainer("tdAssignedTo")
+								{
+							
+								};
+						tdDateStarted = new WebMarkupContainer("tdDateStarted")
+								{
+							
+								};
+						tdDateCompleted = new WebMarkupContainer("tdDateCompleted")
+								{
+							
+								};		
+							 			
+						listItem.add(tdContactWM)	;	
+						listItem.add(tdServiceWM);
+						listItem.add(tdSampleType);
+						listItem.add(tdDescription);
+						listItem.add(tdAssignedTo);
+						listItem.add(tdDateStarted);
+						listItem.add(tdDateCompleted);
+						
+						String htmlStr2 = "style = \"display:none;\"";
+						Label clabel2;
+						Label clabel3;
+						Label clabel4;
+						Label clabel5;
+						Label clabel6;
+						Label clabel7;
+						Label clabel8;
+						Label clabel9;
+						Label clabel10;
+						Label clabel11;
+						Label clabel12;
+						Label clabel20;
+						Label clabel21;
+						// issue 318
+						if (procTracDetails.getJobid().length() < 7)            
+							{
+							Label clabel ;
+							tdContactWM.add(clabel2 = new Label("ContactPI",   htmlStr2));
+							tdContactWM.setVisible(false);
+							expAssayStr = procTracDetails.getExperiment().getExpID() + procTracDetails.getAssay().getAssayId() ;
+							//String htmlStr = "<tr><td colspan=\"11\" style=\"background-color:red\"> Hey there how are you wow wowo no way noway noway noway  </td></tr>";
+							String htmlStr = "<td height=\"5px\" colspan=\"8\" style=\"background-color:#ADD8E6\"> " +  commentStringMap.get(expAssayStr) +  "</td>";
+							clabel2.setEscapeModelStrings(false);
+							clabel2.setVisible(false);
+							tdSampleType.add(clabel3 = new Label("sampleType",   htmlStr2));
+							tdSampleType.setVisible(false);							     
+							clabel3.setVisible(false);
+							listItem.add(exAssayLink = buildLinkBlank("eLink",procTracDetails.getExperiment().getExpID() , procTracDetails.getAssay().getAssayId()  ));							
+							exAssayLink.setVisible(true);
+							listItem.add (commentExpandLink = buildExpandCommentsButton("expandComments", procTracDetails.getExperiment().getExpID(), procTracDetails.getAssay().getAssayId()));
+							listItem.add(assayIDLabel = new Label("assayID", htmlStr));
+							assayIDLabel.setEscapeModelStrings(false);      
 							// issue 285   
 							// issue 290						
-							listItem.add(new Label("taskdescription", new Model("--- ")));  
-							listItem.add(new Label("serviceRequest", new Model("--- "))); 
-							listItem.add(new Label("dateStarted", new Model( " ---")));
-							listItem.add(new Label("assignedto", new Model( " ---")));
-							//listItem.add(new Label("datecompleted", new Model(procTracDetails.convertToCreateDateString(procTracDetails.getDateCompleted())));				
-							listItem.add(new Label("datecompleted", new Model( " ---")));				
-							listItem.add(cLabel = new Label("comments", new Model("--- "   )));				
+							tdDescription.add(clabel20 = new Label("taskdescription",   htmlStr2));
+							clabel20.setVisible(false);
+							tdDescription.setVisible(false);							
+							tdServiceWM.add(clabel4 = new Label("serviceRequest",   htmlStr2));
+							tdServiceWM.setVisible(false);					
+							tdAssignedTo.add(clabel6 = new Label("assignedto",   htmlStr2));
+							tdAssignedTo.setVisible(false);
+							tdDateStarted.add(clabel5 = new Label("dateStarted",   htmlStr2));
+							tdDateStarted.setVisible(false);
+							clabel5.setVisible(false);							
+							tdDateCompleted.add(clabel7 = new Label("datecompleted",   htmlStr2));	
+							clabel7.setVisible(false);
+							listItem.add(clabel8 = new Label("comments", new Model("--- "   )));				
+							clabel8.setVisible(false);
 							// issue 285			
-							listItem.add(new Label("status", new Model("--- ")));		
+							listItem.add(clabel9 = new Label("status", new Model("--- ")));		
+							clabel9.setVisible(false);
 							listItem.add(editAjaxLink = buildLinkToEditTrackingBlank("editTrackingAdmin"));	
+							editAjaxLink.setVisible(false);
 							listItem.add(deleteAjaxLink = buildLinkToDeleteTrackingBlank("deleteTrackingAdmin"));	
 							deleteAjaxLink.add(deleteLabel = new Label("deleteLabel", new Model(" ")));
+							deleteAjaxLink.setVisible(false);
 							editAjaxLink.add(editLabel = new Label("editLabel", new Model(" ")));
 							editLabel.setEscapeModelStrings(false);   
 							return;
 							}  //////////////////////////////////////////////////////
-						
-						
-						// issue 290
-						
 						// issue 290    
-						listItem.add(new Label("ContactPI",    new Model (investigatorAndContactMap.get(procTracDetails.getExperiment().getExpID())) ).setEscapeModelStrings(false));
-						     
-
-					    // issue 290
-					   // listItem.add(new Label("sampleType", new Model (processTrackingService.grabSampleType( expID)  
-					   // 		                   + "&nbsp;&nbsp;&nbsp;("  +  numSampleMap.get(expID) + ")")).setEscapeModelStrings(false));
-					
-						listItem.add(new Label("sampleType", new Model (sampleTypeMap.get(procTracDetails.getExperiment().getExpID())      
-						   		                   + "&nbsp;&nbsp;&nbsp;("  +  numSampleMap.get(procTracDetails.getExperiment().getExpID()) + ")")).setEscapeModelStrings(false));
+						//listItem.add(new Label("ContactPI",    new Model (investigatorAndContactMap.get(procTracDetails.getExperiment().getExpID())) ).setEscapeModelStrings(false));
+						listItem.add (commentExpandLink = buildExpandCommentsButtonBlank("expandComments"));
+						clabel2 = new Label("ContactPI",    new Model (investigatorAndContactMap.get(procTracDetails.getExperiment().getExpID())) );
+						clabel2.setEscapeModelStrings(false);
+						tdContactWM.add( new Label("ContactPI",    new Model (investigatorAndContactMap.get(procTracDetails.getExperiment().getExpID())) ).setEscapeModelStrings(false));
+						tdContactWM.setEscapeModelStrings(false);
+						tdSampleType.add(  clabel3= new Label("sampleType", new Model (sampleTypeMap.get(procTracDetails.getExperiment().getExpID())      
+						   		                   + "&nbsp;&nbsp;&nbsp;("  +  numSampleMap.get(procTracDetails.getExperiment().getExpID()) + ")"))     )  ;
 						
-						////listItem.add(exAssayLink = buildLinkBlank("eLink"));
+						tdSampleType.setEscapeModelStrings(false);
+						clabel3.setEscapeModelStrings(false);
 						final Project withDocs = projectService.loadById(procTracDetails.getExperiment().getProject().getProjectID());
-						
-						listItem.add(new Label("serviceRequest", new Model(serviceRequestMap.get(procTracDetails.getExperiment().getExpID())))); 
-						
-						
+						tdServiceWM.add(clabel4 = new Label("serviceRequest", new Model(serviceRequestMap.get(procTracDetails.getExperiment().getExpID()))));
+						     
 					    listItem.add(exAssayLink = buildLinkExp("eLink", modal2, withDocs, procTracDetails.getExperiment().getExpID() ));
 						// issue 290
-						listItem.add(assayIDLabel = new Label("assayID", new Model(procTracDetails.getAssay().getAssayId())));
-						//procTracDetails.getAssay().getAssayId()         
+						//// 318 listItem.add(assayIDLabel = new Label("assayID", new Model(procTracDetails.getAssay().getAssayId())));
+					    listItem.add(assayIDLabel = new Label("assayID", new Model(assayShortHandMap.get(procTracDetails.getAssay().getAssayId()))));
+					    //procTracDetails.getAssay().getAssayId()         
 						
-						// issue 285   
+						// issue 285      
 						// issue 290
 						assayIDLabel.add(AttributeModifier.replace("title",     procTracDetails.getAssay().getAssayName()    ));						
-						listItem.add(new Label("taskdescription", new Model(procTracDetails.getProcessTracking().getTaskDesc())));
-						listItem.add(new Label("dateStarted", new Model( procTracDetails.convertToDateString( procTracDetails.getDateStarted() ))));
-						listItem.add(new Label("assignedto", new Model( procTracDetails.getAssignedTo().getFullName())));
-						//listItem.add(new Label("datecompleted", new Model(procTracDetails.convertToCreateDateString(procTracDetails.getDateCompleted())));				
-						listItem.add(new Label("datecompleted", new Model( procTracDetails.convertToDateString( procTracDetails.getDateCompleted() ))));				
+						//listItem.add(new Label("taskdescription", new Model(procTracDetails.getProcessTracking().getTaskDesc())));
+						tdDescription.add(clabel20 =new Label("taskdescription", new Model(procTracDetails.getProcessTracking().getTaskDesc())));				
+		                tdDateStarted.add(new Label("dateStarted", new Model( procTracDetails.convertToDateString( procTracDetails.getDateStarted() ))));
+		                tdDateCompleted.add(clabel7 = new Label("datecompleted", new Model( procTracDetails.convertToDateString( procTracDetails.getDateCompleted() ))));	
+						/////listItem.add(new Label("assignedto", new Model( procTracDetails.getAssignedTo().getFullName())));
+						
+						tdAssignedTo.add(clabel6 = new Label("assignedto",   new Model( procTracDetails.getAssignedTo().getFullName())));
 						listItem.add(cLabel = new Label("comments", new Model(edu.umich.brcf.shared.util.io.StringUtils.isEmptyOrNull(procTracDetails.getComments()) ? "" : (  procTracDetails.getComments().length() > 20 ?  procTracDetails.getComments().substring(0,20) :  procTracDetails.getComments()          )    )));				
 						// issue 285			
-						cLabel.add(AttributeModifier.replace("title",     edu.umich.brcf.shared.util.io.StringUtils.isEmptyOrNull(procTracDetails.getComments()) ? "" :   procTracDetails.getComments()       ));
-						
+						cLabel.add(AttributeModifier.replace("title",     edu.umich.brcf.shared.util.io.StringUtils.isEmptyOrNull(procTracDetails.getComments()) ? "" :   procTracDetails.getComments()       )); 
 						listItem.add(new Label("status", new Model(procTracDetails.getStatus())));		
 						listItem.add(editAjaxLink = buildLinkToEditTracking("editTrackingAdmin",procTracDetails,modal2));	
 						listItem.add(deleteAjaxLink = buildLinkToDeleteTracking("deleteTrackingAdmin",procTracDetails,modal2));	
 						editAjaxLink.add(editLabel = new Label("editLabel", new Model("edit")));
 					    deleteAjaxLink.add(deleteLabel = new Label("deleteLabel", new Model("delete")));
 						deleteLabel.setEscapeModelStrings(false);
+						expAssayStr = procTracDetails.getExperiment().getExpID() + procTracDetails.getAssay().getAssayId() ;
 						indexForDetail++;
-						}   
+						}           
 					});	
-		      //  glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), true, assignedTo, false, inProgress, onHold);
-    	        }
+    	        }    /////// end of constructor ProgressTrackingAdminDetailPage
     		   /// end of wf
     	////////////////////////////////////////////////////////////
 		  
@@ -546,6 +735,8 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 				    	callingLink = "editTrackingDetails";
 				}
 			};
+		gptd = ptd;
+		gJobId = ptd.getJobid();	
 		return lnk;
 		} 
 	
@@ -611,6 +802,9 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 			                           return progressTrackingDefaultPage;
 			                         
 			//default :              return new MixtureAliquotDetail (linkID, mix);
+			
+			
+			
 			}
 		return editProcessTrackingDetail;
 		} 
@@ -822,6 +1016,85 @@ public List <ProcessTrackingDetails> getTrackingListForExpAssay ()
 			 return serviceRequestMap;   
 			 }
 		 
+		 public Map <String, String> produceCommentMap ()    
+			{
+			List <String> commentsList = new ArrayList <String> ();
+			String commentsForExpAssay = "";
+			String prevExp = "";
+			String prevAssay = "";
+			String lexp = "";
+			String lassay = "";
+			Map <String, String> commentStringMap =  new HashMap<String, String>();
+             
+			for (ProcessTrackingDetails lilPTD : glPTDforComments)
+				{
+			    if (lilPTD.getJobid().length() < 7) 	    	
+			    	{
+			    	        
+			    	// issue 318
+			    	if (isExpandedMap.get(prevExp+ prevAssay) == null )
+			    		isExpandedMap.put(prevExp+ prevAssay, "-");
+			    	//else 
+			    	//	isExpandedMap.put(prevExp+ prevAssay, isExpandedMap.get(prevExp+ prevAssay).equals("+") ? "-" :"+" );
+			    	if (isExpandedMap.get(prevExp+ prevAssay).equals("+"))
+			    		commentsForExpAssay = commentsForExpAssay.length() <= 35 ? commentsForExpAssay : commentsForExpAssay.substring(0, 35);
+			    	commentStringMap.put(prevExp+ prevAssay, commentsForExpAssay);
+			    	commentsForExpAssay = "";
+			    	continue;
+			    	}
+			   
+			    if (!StringUtils.isNullOrEmpty(lilPTD.getComments()) )
+			    	{
+			    	if (lilPTD.getComments().length() > 1)
+			    		commentsForExpAssay =	StringUtils.isNullOrEmpty(commentsForExpAssay) ? lilPTD.getComments() : commentsForExpAssay + " -> "  + lilPTD.getComments();		    	
+			    	}
+				prevAssay = lilPTD.getAssay().getAssayId();
+				prevExp = lilPTD.getExperiment().getExpID();		
+				}
+
+	    	//else 
+	    	//	isExpandedMap.put(prevExp+ prevAssay, isExpandedMap.get(prevExp+ prevAssay).equals("+") ? "-" :"+" );
+		  	if (isExpandedMap.get(prevExp+ prevAssay) == null )
+	    		isExpandedMap.put(prevExp+ prevAssay, "-");
+			if (isExpandedMap.get(prevExp+ prevAssay).equals("+"))
+	    		commentsForExpAssay = commentsForExpAssay.length() <= 35 ? commentsForExpAssay : commentsForExpAssay.substring(0, 35);
+		    commentStringMap.put(prevExp+ prevAssay, commentsForExpAssay);
+			return commentStringMap;      
+			}    
 		 
-	
-	}
+		
+		 
+		 public Map <String, String> produceCommentMapForExpAssay (String expStr , String assayStr)    
+			{
+			//List <String> commentsList = new ArrayList <String> ();
+			String commentsForExpAssay = "";
+			String prevExp = "";
+			String prevAssay = "";
+			String lexp = "";
+			String lassay = "";			
+			//Map <String, String> commentStringMap =  new HashMap<String, String>();
+			boolean hitmatch = false ;       
+			for (ProcessTrackingDetails lilPTD : glPTDforComments)
+				{
+				if ( 
+					(lilPTD.getJobid().length() >= 7) &&
+					(expStr.equals(lilPTD.getExperiment().getExpID()) &&  assayStr.equals(lilPTD.getAssay().getAssayId()) 
+					))
+					{
+					hitmatch = true;
+					if (!StringUtils.isNullOrEmpty(lilPTD.getComments()))						
+						commentsForExpAssay =	StringUtils.isNullOrEmpty(commentsForExpAssay) ? lilPTD.getComments() : commentsForExpAssay + " -> "  + lilPTD.getComments();
+						//commentsForExpAssay =  commentsForExpAssay + " -> "  + lilPTD.getComments();
+					}
+				
+				if (lilPTD.getJobid().length() < 7 && hitmatch) 	    	
+			    	{
+					commentStringMap.put(expStr + assayStr, commentsForExpAssay);
+					return commentStringMap;
+			    	}
+				}
+			commentStringMap.put(expStr + assayStr, commentsForExpAssay);
+			return commentStringMap;      
+			}
+		 
+		}

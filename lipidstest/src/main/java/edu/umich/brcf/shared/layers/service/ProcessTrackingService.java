@@ -139,6 +139,13 @@ public class ProcessTrackingService
 		return processTrackingDao.loadAllTasksAssigned(expId,assayDescId, allExpAssay, assignedTo, isCurrent, isInProgress, isOnHold, isCompleted, isInQueue, isGant);
 		}
 	
+	// issue 318
+	public Map <String, String> populateAssayShortHandMap()
+		{
+		return processTrackingDao.populateAssayShortHandMap();
+		
+		}
+	
 	// issue 298
 	public List<ProcessTrackingDetails> addBlankLinksToPtdList (List<ProcessTrackingDetails> ptdListWF, boolean isGantt)
  		{
