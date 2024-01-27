@@ -1046,7 +1046,8 @@ public List <ProcessTrackingDetails> getTrackingListForExpAssay ()
 			    if (!StringUtils.isNullOrEmpty(lilPTD.getComments()) )
 			    	{
 			    	if (lilPTD.getComments().length() > 1)
-			    		commentsForExpAssay =	StringUtils.isNullOrEmpty(commentsForExpAssay) ? lilPTD.getComments() : commentsForExpAssay + " -> "  + lilPTD.getComments();		    	
+			    		//commentsForExpAssay =	StringUtils.isNullOrEmpty(commentsForExpAssay) ? lilPTD.getComments() : commentsForExpAssay + " -> "  + lilPTD.getComments();	
+			    		commentsForExpAssay =	StringUtils.isNullOrEmpty(commentsForExpAssay) ? lilPTD.getComments() : commentsForExpAssay + ( StringUtils.isNullOrEmpty(lilPTD.getComments().trim()) ? "" :  ( " -> "  + lilPTD.getComments())   ) ;
 			    	}
 				prevAssay = lilPTD.getAssay().getAssayId();
 				prevExp = lilPTD.getExperiment().getExpID();		
@@ -1083,7 +1084,8 @@ public List <ProcessTrackingDetails> getTrackingListForExpAssay ()
 					{
 					hitmatch = true;
 					if (!StringUtils.isNullOrEmpty(lilPTD.getComments()))						
-						commentsForExpAssay =	StringUtils.isNullOrEmpty(commentsForExpAssay) ? lilPTD.getComments() : commentsForExpAssay + " -> "  + lilPTD.getComments();
+						//commentsForExpAssay =	StringUtils.isNullOrEmpty(commentsForExpAssay) ? lilPTD.getComments() : commentsForExpAssay + " -> "  + lilPTD.getComments();
+						commentsForExpAssay =	StringUtils.isNullOrEmpty(commentsForExpAssay) ? lilPTD.getComments() : commentsForExpAssay + ( StringUtils.isNullOrEmpty(lilPTD.getComments().trim()) ? "" :  ( " -> "  + lilPTD.getComments() )  ) ;
 						//commentsForExpAssay =  commentsForExpAssay + " -> "  + lilPTD.getComments();
 					}
 				
