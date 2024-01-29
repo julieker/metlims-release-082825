@@ -276,6 +276,8 @@ public class EditProcessTrackingDetailDialog extends AbstractFormDialog
 		    add(taskDescDD);
 		    taskDescDD.setRequired(true);
 			textAreaNotes = new TextArea("comments");
+			// issue 318
+			textAreaNotes.setEscapeModelStrings(false);
 			//textAreaNotes.setRequired(true);			
 			textAreaNotes.add(StringValidator.maximumLength(3000));
 			textAreaNotes.add(buildStandardFormComponentUpdateBehavior("change", "updateNotes"));
