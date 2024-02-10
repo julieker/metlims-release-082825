@@ -1053,8 +1053,9 @@ public List <ProcessTrackingDetails> getTrackingListForExpAssay ()
 			    	{
 			    	        
 			    	// issue 318
+			    	// issue 326
 			    	if (isExpandedMap.get(prevExp+ prevAssay) == null )
-			    		isExpandedMap.put(prevExp+ prevAssay, "-");
+			    		isExpandedMap.put(prevExp+ prevAssay, "+");
 			    	//else 
 			    	//	isExpandedMap.put(prevExp+ prevAssay, isExpandedMap.get(prevExp+ prevAssay).equals("+") ? "-" :"+" );
 			    	if (isExpandedMap.get(prevExp+ prevAssay).equals("+"))
