@@ -429,6 +429,11 @@ public class ProgressTrackingAdminDetailPage extends WebPage
             	// issue 318
             	//System.out.println("here is expID and assayDescID:" + expID + " " + assayDescID + " " + assignedTo + "... " + gptd.getAssignedTo().getFullNameByLast());
              ////// 	glPTDforComments = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), true, gptd.getAssignedTo().getFullNameByLast(), false, inProgress, onHold, true, inQueue, false);
+            	
+            	
+            	// issue 326
+            	isExpandedMap.put(gptd.getExperiment().getExpID()+ gptd.getAssay().getAssayId(), "+"); // issue 326
+            	
             	glPTDforComments = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), true, null, false, true, true, true, true, false);
             	commentStringMap = produceCommentMapForExpAssay (gptd.getExperiment().getExpID(), gptd.getAssay().getAssayId());
              	 
@@ -1078,7 +1083,7 @@ public List <ProcessTrackingDetails> getTrackingListForExpAssay ()
 	    	//else 
 	    	//	isExpandedMap.put(prevExp+ prevAssay, isExpandedMap.get(prevExp+ prevAssay).equals("+") ? "-" :"+" );
 		  	if (isExpandedMap.get(prevExp+ prevAssay) == null )
-	    		isExpandedMap.put(prevExp+ prevAssay, "-");
+	    		isExpandedMap.put(prevExp+ prevAssay, "+");  // issue 326
 			if (isExpandedMap.get(prevExp+ prevAssay).equals("+"))
 	    		commentsForExpAssay = commentsForExpAssay.length() <= 35 ? commentsForExpAssay : commentsForExpAssay.substring(0, 35);
 		    commentStringMap.put(prevExp+ prevAssay, commentsForExpAssay);
@@ -1117,6 +1122,10 @@ public List <ProcessTrackingDetails> getTrackingListForExpAssay ()
 					return commentStringMap;
 			    	}
 				}
+			
+			// issue 326
+			if (isExpandedMap.get(expStr + assayStr).equals("+"))
+	    		commentsForExpAssay = commentsForExpAssay.length() <= 35 ? commentsForExpAssay : commentsForExpAssay.substring(0, 35);
 			commentStringMap.put(expStr + assayStr, commentsForExpAssay);
 			return commentStringMap;      
 			}
