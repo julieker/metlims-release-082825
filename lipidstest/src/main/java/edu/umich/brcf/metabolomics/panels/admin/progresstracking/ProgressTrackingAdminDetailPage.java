@@ -1101,7 +1101,7 @@ public List <ProcessTrackingDetails> getTrackingListForExpAssay ()
 			String lexp = "";
 			String lassay = "";			
 			//Map <String, String> commentStringMap =  new HashMap<String, String>();
-			boolean hitmatch = false ;       
+			boolean hitmatch = false ;
 			for (ProcessTrackingDetails lilPTD : glPTDforComments)
 				{
 				if ( 
@@ -1118,6 +1118,9 @@ public List <ProcessTrackingDetails> getTrackingListForExpAssay ()
 				
 				if (lilPTD.getJobid().length() < 7 && hitmatch) 	    	
 			    	{
+					// issue 326 fix....	
+					if (isExpandedMap.get(expStr + assayStr).equals("+"))
+						commentsForExpAssay = commentsForExpAssay.length() <= 35 ? commentsForExpAssay : commentsForExpAssay.substring(0, 35);	
 					commentStringMap.put(expStr + assayStr, commentsForExpAssay);
 					return commentStringMap;
 			    	}
@@ -1125,9 +1128,8 @@ public List <ProcessTrackingDetails> getTrackingListForExpAssay ()
 			
 			// issue 326
 			if (isExpandedMap.get(expStr + assayStr).equals("+"))
-	    		commentsForExpAssay = commentsForExpAssay.length() <= 35 ? commentsForExpAssay : commentsForExpAssay.substring(0, 35);
+	    		commentsForExpAssay = commentsForExpAssay.length() <= 35 ? commentsForExpAssay : commentsForExpAssay.substring(0, 35);	
 			commentStringMap.put(expStr + assayStr, commentsForExpAssay);
 			return commentStringMap;      
-			}
-		 
+			}		 
 		}
