@@ -4,8 +4,12 @@
 package edu.umich.brcf.metabolomics.panels.lims.compounds;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+
 import org.apache.wicket.Page;
 import org.apache.wicket.ajax.AjaxRequestTarget;
+import org.apache.wicket.ajax.form.AjaxFormComponentUpdatingBehavior;
 import org.apache.wicket.ajax.markup.html.AjaxLink;
 import org.apache.wicket.extensions.ajax.markup.html.IndicatingAjaxButton;
 import org.apache.wicket.extensions.ajax.markup.html.modal.ModalWindow;
@@ -30,6 +34,7 @@ import edu.umich.brcf.shared.layers.dto.InventoryDTO;
 import edu.umich.brcf.shared.layers.service.BarcodePrintingService;
 import edu.umich.brcf.shared.util.structures.PrintableBarcode;
 import edu.umich.brcf.shared.util.structures.ValueLabelBean;
+import edu.umich.brcf.shared.util.utilpackages.StringUtils;
 import edu.umich.brcf.shared.util.widgets.METWorksAjaxUpdatingDateTextField;
 	
 
@@ -45,9 +50,13 @@ public class EditInventory extends WebPage
 	BarcodePrintingService barcodePrintingService;
 	
 	String assignedInvId = "";
+	Label printerLabel; 
+	InventoryDTO invDto;
+	EditInventory editInventory = this;
+	
 	public EditInventory(Page backPage, String cid, ModalWindow modal1) 
 		{
-		InventoryDTO invDto = new InventoryDTO();
+		invDto = new InventoryDTO();
 		invDto.setCid(cid);
 		invDto.setInventoryId("to be assigned");
 		InventoryDetailPanel container=null;
@@ -60,8 +69,9 @@ public class EditInventory extends WebPage
 		{
 		Inventory inv = (Inventory) invModel.getObject();
 		add(new FeedbackPanel("feedback").setOutputMarkupId(true));
-		add(new Label("titleLabel", "Edit Inventory"));		
-		add(new EditInventoryForm("editInventoryForm", InventoryDTO.instance(inv), container, window));
+		add(new Label("titleLabel", "Edit Inventory"));	
+		invDto = InventoryDTO.instance(inv);
+		add(new EditInventoryForm("editInventoryForm", invDto, container, window));
 		}
 		
 	public final class EditInventoryForm extends Form 
@@ -71,10 +81,35 @@ public class EditInventory extends WebPage
 			super(id, new CompoundPropertyModel(invDto));
 			assignedInvId = "";
 			add(new Label("cid", invDto.getCid()));
-			add(new Label("inventoryId", invDto.getInventoryId()));			
+			add(new Label("inventoryId", invDto.getInventoryId()));	
+		
+			add(new Label("printerLabel", "Printer:")
+				{
+				@Override
+				public boolean isVisible()
+					{
+					return true	;
+					}
+				
+				}
+			);      
+			
+			
 			DropDownChoice supplierDD=new DropDownChoice("supplier", invService.allSuppliers());
+			// issue 331
+			DropDownChoice printerDD=new DropDownChoice("printer", barcodePrintingService.getPrinterNames())
+					{	
+					@Override
+					public boolean isVisible()
+						{
+						return true	;
+						}
+					};
 			supplierDD.setRequired(true);
-			add(supplierDD);		
+			add(supplierDD);	
+			add (printerDD);
+			printerDD.add (buildStandardFormComponentUpdateBehavior("change", "updatePrinter"));
+			
 			add(newRequiredTextField("catNum", 50));
 			add(newRequiredTextField("botSize", 50));
 			add(newRequiredTextField("locId", 6));
@@ -89,6 +124,39 @@ public class EditInventory extends WebPage
 			       {  window.close(target); 
 			       } 
 			   });
+			add( new AjaxLink <Void>("printButton") 
+			   { 
+			   @Override
+			   public boolean isVisible()
+					{
+					return container!=null	;
+					}
+			   public void onClick(AjaxRequestTarget target)
+			       { 
+				   System.out.println("here is dto printer:" + invDto.getPrinter());
+				   try
+					   {
+					   if (StringUtils.isNullOrEmpty(invDto.getPrinter()) )
+							{
+							target.appendJavaScript(StringUtils.makeAlertMessage("Please choose a printer"));
+						    return;
+							}
+					   new PrintableBarcode(barcodePrintingService, invDto.getPrinter(),null).printBarcodes(invDto.getInventoryId(), false);	
+					   EditInventory.this.info("Inventory:" + invDto.getInventoryId() + " printed on printer:" + invDto.getPrinter());
+				       
+					   } 
+			
+			       catch (Exception e)
+					   {
+						e.printStackTrace();
+						EditInventory.this.info("Inventory:" + invDto.getInventoryId() + " error printing on printer:" + invDto.getPrinter());
+					   }
+				   setResponsePage(getPage());
+			       }
+			   });   
+			
+			
+			
 			}
 				
 		private IndicatingAjaxButton buildSaveButton(String id, final InventoryDTO invDto, final InventoryDetailPanel container)
@@ -102,14 +170,28 @@ public class EditInventory extends WebPage
 						{
 						// Bad design, but if save OK, cid is OK
 						// issue 53
+						
+						if (StringUtils.isNullOrEmpty(invDto.getPrinter()) && container==null)
+							{
+							target.appendJavaScript(StringUtils.makeAlertMessage("Please choose a printer"));
+						    return;
+							}
+						System.out.println("get printer:" + invDto.getPrinter());
 						Inventory inv = invService.save(invDto, assignedInvId);	
 						if (inv.getInventoryId() != null && (invDto.getInventoryId()== null || invDto.getInventoryId().equals("to be assigned")))
 							assignedInvId = inv.getInventoryId();
 						EditInventory.this.info("Inventory item "+inv.getInventoryId()+" saved.");
 						if (container!=null)
+							{
+							System.out.println("In here 2...");
 							updateDetailsForCid(container, invDto.getCid());
+							//new PrintableBarcode(barcodePrintingService, invDto.getPrinter(),null).printBarcodes(inv.getInventoryId(), false);
+							}	
 						else
-							new PrintableBarcode(barcodePrintingService, "Compound Zebra",null).printBarcodes(inv.getInventoryId(), false);	
+							{    
+							System.out.println("in here 1 with printer:" + invDto.getPrinter());
+							new PrintableBarcode(barcodePrintingService, invDto.getPrinter(),null).printBarcodes(inv.getInventoryId(), false);	
+							}
 						setResponsePage(getPage());
 						}
 					catch (RuntimeException e) { doError(e.getMessage(), target); } 
@@ -193,5 +275,48 @@ public class EditInventory extends WebPage
 			textField.add(StringValidator.maximumLength(maxLength));
 			return textField;
 			}
+		
+		private AjaxFormComponentUpdatingBehavior buildStandardFormComponentUpdateBehavior(String event, final String response)
+		{
+		return new AjaxFormComponentUpdatingBehavior(event)
+	        {
+		    @Override
+		    protected void onUpdate(AjaxRequestTarget target)
+		    	{
+		    	List<String> newAliquotList = new ArrayList<String>();
+		    	// issue 290
+		    	// issue 292
+		    	
+		    	switch (response)
+		        	{		    	   
+		    	    case "updateUser" : 
+		    	    	// issue 292
+		    	
+		    	    	break;
+		    	    case "updateStatus" : 
+		    	    	
+		    	    	break;
+		    	    case "updateInProgress" :
+		    	    
+		    	    	// issue 273
+		    	    case "updateExperiment" :            
+		    	    	
+		    	    	break;
+		    	    case "updateAssayDesc" :
+		    	    	// issue 292	
+						break;	
+		    	    case "updatePrinter" :
+		    	    	System.out.println("here is get printer:" + invDto.getPrinter());
+					    break;
+		    	    }
+	    	}
+	    };
+	}
+		
+		
+		
+		
+		
+		
 		}
 	}

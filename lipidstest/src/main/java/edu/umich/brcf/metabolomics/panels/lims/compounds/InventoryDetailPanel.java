@@ -9,11 +9,13 @@ import org.apache.wicket.AttributeModifier;
 import org.apache.wicket.Page;
 import org.apache.wicket.Session;
 import org.apache.wicket.ajax.AjaxRequestTarget;
+import org.apache.wicket.ajax.form.AjaxFormComponentUpdatingBehavior;
 import org.apache.wicket.ajax.markup.html.AjaxLink;
 import org.apache.wicket.behavior.AttributeAppender;
 import org.apache.wicket.extensions.ajax.markup.html.modal.ModalWindow;
 import org.apache.wicket.markup.html.WebMarkupContainer;
 import org.apache.wicket.markup.html.basic.Label;
+import org.apache.wicket.markup.html.form.DropDownChoice;
 import org.apache.wicket.markup.html.list.ListItem;
 import org.apache.wicket.markup.html.list.ListView;
 import org.apache.wicket.markup.html.panel.Panel;
@@ -25,10 +27,12 @@ import edu.umich.brcf.metabolomics.layers.service.CompoundService;
 import edu.umich.brcf.metabolomics.layers.service.InventoryService;
 import edu.umich.brcf.shared.layers.domain.Aliquot;
 import edu.umich.brcf.shared.layers.domain.Inventory;
+import edu.umich.brcf.shared.layers.domain.ProcessTrackingDetails;
 import edu.umich.brcf.shared.layers.service.AliquotService;
 import edu.umich.brcf.shared.layers.service.BarcodePrintingService;
 import edu.umich.brcf.shared.layers.service.UserService;
 import edu.umich.brcf.shared.panels.login.MedWorksSession;
+import edu.umich.brcf.shared.util.StringParser;
 import edu.umich.brcf.shared.util.behavior.OddEvenAttributeModifier;
 import edu.umich.brcf.shared.util.io.StringUtils;
 import edu.umich.brcf.shared.util.structures.PrintableBarcode;
@@ -65,15 +69,29 @@ public class InventoryDetailPanel extends Panel
 	Label priLabel;
 	Label cidLabel;
 	Label cidcLabel;
-	
+	String printerID;
 	
 	Map<String, String> aliquotRetiredMixtureMap = new HashMap<String, String>();	
+	
+	// issue 331
+	public String getPrinterID() 
+	    {
+		return printerID;
+	    }
+	public void setPrinterID(String printerID) 
+	    {
+		this.printerID = printerID;
+	    }
+	
 	// itemList
 	public InventoryDetailPanel(String id,  final Compound cmpd) 
 		{
 		super(id);
 		setCompound(cmpd);
 		final ModalWindow modal2= new ModalWindow("modal2");
+		DropDownChoice printerDD=new DropDownChoice("printer", new PropertyModel(this, "printerID" ), barcodePrintingService.getPrinterNames());
+		add (printerDD);
+		printerDD.add(buildStandardFormComponentUpdateBehavior("change", "updatePrinter"));
 		aliquotRetiredMixtureMap = buildRetiredMixtureMap(aliquotRetiredMixtureMap);
 		modal2.setInitialWidth(650);
         modal2.setInitialHeight(450);
@@ -280,12 +298,19 @@ public class InventoryDetailPanel extends Panel
 				try
 					{
 					// issue 120
-					// issue 162					
+					// issue 162
+					System.out.println("^^^^^^^^here is printer id:" + getPrinterID());
+					if (StringUtils.isEmptyOrNull(getPrinterID()))
+						{
+						target.appendJavaScript(StringUtils.makeAlertMessage("Please choose a printer"));
+					    return;
+						}
 					int i = StringUtils.isEmptyOrNull(alq.getCompound().getPrimaryName()) ? 0 : (alq.getCompound().getPrimaryName().length() >= 30 ? 30 : alq.getCompound().getPrimaryName().length());
 					List <String> aliquotPrintList = new ArrayList<String> ();
 					aliquotPrintList.add(alq.getAliquotId());
 					String barcodeStr = aliquotService.getInventoryDateList(aliquotPrintList).get(0).replace("<br>",  "\\&");
-					new PrintableBarcode(barcodePrintingService, "Compound Zebra",null).printBarcodes(barcodeStr, true);
+					//new PrintableBarcode(barcodePrintingService, "Compound Zebra",null).printBarcodes(barcodeStr, true);
+					new PrintableBarcode(barcodePrintingService, getPrinterID(),null).printBarcodes(barcodeStr, true);
 					target.appendJavaScript(StringUtils.makeAlertMessage("Printed Aliquot:" + alq.getAliquotId()));
 					}
 				catch (RuntimeException r)
@@ -441,5 +466,47 @@ public class InventoryDetailPanel extends Panel
 			}
 		return false;
 		}
+	
+	//////////////////////////////////////////////////////////////
+	
+	
+	private AjaxFormComponentUpdatingBehavior buildStandardFormComponentUpdateBehavior(String event, final String response)
+		{
+		return new AjaxFormComponentUpdatingBehavior(event)
+	        {
+		    @Override
+		    protected void onUpdate(AjaxRequestTarget target)
+		    	{
+		    	List<String> newAliquotList = new ArrayList<String>();
+		    	// issue 290
+		    	// issue 292
+		    	
+		    	switch (response)
+		        	{		    	   
+		    	    case "updateUser" : 
+		    	    	// issue 292
+		    	
+		    	    	break;
+		    	    case "updateStatus" : 
+		    	    	
+		    	    	break;
+		    	    case "updateInProgress" :
+		    	    
+		    	    	// issue 273
+		    	    case "updateExperiment" :            
+		    	    	
+		    	    	break;
+		    	    case "updateAssayDesc" :
+		    	    	// issue 292	
+						break;	
+		    	    case "updatePrinter" :
+		    	    	System.out.println("here is get printer:" + getPrinterID());
+					    break;
+		    	    }
+	    	}
+	    };
+	}
+	
+	//////////////////////////////////////////////////////////////
 	
 	}

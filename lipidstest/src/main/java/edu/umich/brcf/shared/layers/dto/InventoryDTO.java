@@ -21,6 +21,7 @@ public class InventoryDTO implements Serializable
 	private String locId;
 	private String supplier;
 	private BigDecimal purity;
+	private String printer;
 	
 	private InventoryDTO(String code, Character active, String contSize, String catalogNumber, String cid,
 		Calendar inventoryDate, String locid, String supplier, BigDecimal purity) 
@@ -113,6 +114,17 @@ public class InventoryDTO implements Serializable
 	public void setSupplier(String supplier) 
 		{
 		this.supplier = supplier;
+		}
+	
+	public String getPrinter() 
+		{
+		return printer;
+		}
+
+
+	public void setPrinter(String printer) 
+		{
+		this.printer = printer;
 		}
 
 	

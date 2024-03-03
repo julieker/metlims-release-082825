@@ -1,4 +1,42 @@
 <head>
+
+
+
+
+
+
+
+<!--  
+ <script>
+        document.addEventListener("DOMContentLoaded", function(event) { 
+            var scrollpos = localStorage.getItem('scrollpos');
+            if (scrollpos) window.scrollTo(0, scrollpos);
+        });
+
+        window.onbeforeunload = function(e) {
+            localStorage.setItem('scrollpos', window.scrollY);
+        };
+    </script>
+
+<script>
+
+    window.onload = setupRefresh;
+ 
+    function setupRefresh() {
+      setTimeout("refreshPage();", 2000); // milliseconds
+    }
+    function refreshPage() {
+       window.location = location.href;
+       alert ('did setup refresh');
+    
+    }
+</script>
+
+-->
+
+
+
+
 <style> 
 table.scroll {
     /* width: 100%;  /* Optional */
@@ -116,19 +154,22 @@ th:first-child div{
 }
 
 </style>
+<script>history.scrollRestoration = "manual"</script>
 </head>
 <!--  
 <wicket:panel>   
 -->    
-<body>
+<body >
+  <form wicket:id = "progressTrackingAdminDetailPageForm" >
 
+	   
 	    <div wicket:id="modal2"></div>
-		 <div style="overflow-y: auto; height : 100%; width : 96%; padding-right : 10px;">
+		 <div id="secondaryScroll" style="overflow-y: auto; height : 100%; width : 96%; padding-right : 10px;">
 			<!-- 
 			<br>
 			<br>
 			 
-			<br>
+			<br>   
 			-->     
 			    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 		   		<span wicket:id = "titleLabel" style = "text-align : left; font-weight : bold; color :  #0053CF">View Progress Tracking</span> &nbsp;&nbsp;&nbsp;
@@ -186,9 +227,9 @@ th:first-child div{
 	
 <section class="">
   
-  <div class="container">
+  <div id="scrollContainer" class="container">
 
-     <table>   
+     <table id="scrollTable">   
      
        <thead>
         <tr>
@@ -269,7 +310,7 @@ th:first-child div{
        <tr wicket:id = "wfDesc">Huckleberry Finn</span></td>
        -->
         
-        <tr style = "height:10px;" wicket:id = "trackingDetail" >
+        <tr id="savescroll" style = "height:10px;" wicket:id = "trackingDetail" >
        
        <!--  
         <td><span wicket:id = "wfDesc">Huckleberry Finn</span></td>
@@ -284,12 +325,13 @@ th:first-child div{
         <span wicket:id = "experimentID">Huckleberry Finn</span>     
         </a> 
       
-          <a   wicket:id="expandComments"   href = "#"  style="text-decoration: none;">    
-			        <span style = "margin-left : 20px; color : blue; font-size : 90%; font-weight : 800"  value = "&nbsp;+&nbsp;" wicket:id="linktext"/>
-			      </a>
-		      
+          <button  wicket:id="expandComments"     style="text-decoration: none;  background-color: transparent; outline: none;  border: none;">    
+			        <span style = "margin-left : 20px; color : blue; font-size : 90%; font-weight : 800"  wicket:id="linktext">
+			        </span>
+			      </button>
+		            
         </td>
-        <td><span wicket:id = "assayID">Huckleberry Finn</span></td>
+        <td wicket:id = "tdCommentHeader"  tabindex="-1"><span wicket:id = "assayID">Huckleberry Finn</span></td>
         <td wicket:id="tdContact" ><span   wicket:id = "ContactPI"></span></td>
            <td wicket:id = "tdService" ><span wicket:id = "serviceRequest">Huckleberry Finn</span></td> 
            <td wicket:id = "tdSampleType"><span wicket:id = "sampleType">Huckleberry Finn</span></td>     
@@ -298,13 +340,28 @@ th:first-child div{
 		  <td wicket:id = "tdDateStarted"><span wicket:id = "dateStarted">Huckleberry Finn</span></td>
         
            <td wicket:id = "tdDateCompleted"> <span wicket:id = "datecompleted">Mark Twain</span></td>
-          
-                   
-           <td><span wicket:id = "status">(123) 456-7890</span></td>       
-           <td><span wicket:id = "comments">(123) 456-7890</span></td> 
+           
+                      
+           <td><span  wicket:id = "status">(123) 456-7890</span></td>       
+           <td tabindex="-1"  wicket:id = "tddcomments"><span  wicket:id = "comments">(123) 456-7890</span></td> 
            <td> <a wicket:id = "editTrackingAdmin" href="#"><span wicket:id = "editLabel"></span></a> </td>
-           <td> <a wicket:id = "deleteTrackingAdmin" href="#"><span wicket:id = "deleteLabel">Huckleberry Finn</span> </a> </td>
-         
+           <td> 
+                  
+           <!--  
+           <a wicket:id = "deleteTrackingAdmin" href="#"><span wicket:id = "deleteLabel">Huckleberry Finn</span>
+            </a> 
+            -->   
+               
+            <button  wicket:id="deleteTrackingAdmin"   style="text-decoration: underline; color:blue; font-size: 12pt; background-color: transparent; outline: none;  border: none;">
+            
+            <span wicket:id = "deleteLabel">Huckleberry Finn</span>
+            
+            
+            </button>
+            
+            </td>
+            
+            
         </tr>
        <!--  
       </tbody>
@@ -318,7 +375,7 @@ th:first-child div{
 
 </div>
 
-	    
+</form>    
 </body>
 
 <!--  

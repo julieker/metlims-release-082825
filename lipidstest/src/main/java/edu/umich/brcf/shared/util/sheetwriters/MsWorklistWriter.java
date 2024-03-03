@@ -264,11 +264,10 @@ public class MsWorklistWriter extends SpreadSheetWriter implements Serializable,
 					{	
 						// issue 410    
 					// issue 179
-					if (! ( i== IDDADATAFILECOL  && tokens[i].length() >= 2)) // issue 166
-						cellOfWsEntry =  PoiUtils.createRowEntry(rowCt, i , sheet,  tokens[i], stylePlate);
+					//issue 330
+					cellOfWsEntry =  PoiUtils.createRowEntry(rowCt, i , sheet,  tokens[i], stylePlate);
 						// issue 450
-					else
-					    cellOfWsEntry = PoiUtils.createRowEntry(rowCt, i, sheet, tokens[i].substring(0,tokens[i].length() -2 ) +   (strMode.equals("Positive") ? "-P" : "-N"), stylePlate);
+					   // cellOfWsEntry = PoiUtils.createRowEntry(rowCt, i, sheet, tokens[i].substring(0,tokens[i].length() -2 ) +   (strMode.equals("Positive") ? "-P" : "-N"), stylePlate);
 					cellOfWsEntry.setCellStyle(stylePlate);
 					//byte[] rgbB = Hex.decodeHex(chars1);
 					

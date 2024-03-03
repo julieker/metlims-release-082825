@@ -802,7 +802,12 @@ public class WorklistItemSimple extends SelectableObject implements Serializable
 					posNegSub = posNegSub.replace("pos", "neg"); 
 			     }
 			}
-		sb.append(posNegSub+ separator);  		
+		
+		//issue 330 
+		
+		
+		sb.append(posNegSub+ ".d" + separator);  
+		
 		sb.append(((this.getSampleName().contains("CS000STD") || this.getSampleName().contains("CS00STD")) ? "Calibration" : "Sample") + separator);
 		if ((this.getSampleName().contains("CS000STD") || this.getSampleName().contains("CS00STD")) && this.getSampleName().contains("-"))
 			{
@@ -855,7 +860,7 @@ public class WorklistItemSimple extends SelectableObject implements Serializable
 	// issue 315
 	public void setGroup(WorklistGroup group)
 	{
-	this.group = group;
+	this.group = group;    
 	}
 	
 	// issue 347
