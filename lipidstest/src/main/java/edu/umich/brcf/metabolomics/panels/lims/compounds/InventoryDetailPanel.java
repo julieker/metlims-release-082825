@@ -299,7 +299,7 @@ public class InventoryDetailPanel extends Panel
 					{
 					// issue 120
 					// issue 162
-					System.out.println("^^^^^^^^here is printer id:" + getPrinterID());
+					
 					if (StringUtils.isEmptyOrNull(getPrinterID()))
 						{
 						target.appendJavaScript(StringUtils.makeAlertMessage("Please choose a printer"));
@@ -499,8 +499,7 @@ public class InventoryDetailPanel extends Panel
 		    	    case "updateAssayDesc" :
 		    	    	// issue 292	
 						break;	
-		    	    case "updatePrinter" :
-		    	    	System.out.println("here is get printer:" + getPrinterID());
+		    	    case "updatePrinter" :	    	
 					    break;
 		    	    }
 	    	}

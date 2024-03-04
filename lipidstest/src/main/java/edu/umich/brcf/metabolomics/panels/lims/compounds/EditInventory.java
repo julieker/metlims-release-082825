@@ -133,7 +133,6 @@ public class EditInventory extends WebPage
 					}
 			   public void onClick(AjaxRequestTarget target)
 			       { 
-				   System.out.println("here is dto printer:" + invDto.getPrinter());
 				   try
 					   {
 					   if (StringUtils.isNullOrEmpty(invDto.getPrinter()) )
@@ -176,20 +175,17 @@ public class EditInventory extends WebPage
 							target.appendJavaScript(StringUtils.makeAlertMessage("Please choose a printer"));
 						    return;
 							}
-						System.out.println("get printer:" + invDto.getPrinter());
 						Inventory inv = invService.save(invDto, assignedInvId);	
 						if (inv.getInventoryId() != null && (invDto.getInventoryId()== null || invDto.getInventoryId().equals("to be assigned")))
 							assignedInvId = inv.getInventoryId();
 						EditInventory.this.info("Inventory item "+inv.getInventoryId()+" saved.");
 						if (container!=null)
 							{
-							System.out.println("In here 2...");
 							updateDetailsForCid(container, invDto.getCid());
 							//new PrintableBarcode(barcodePrintingService, invDto.getPrinter(),null).printBarcodes(inv.getInventoryId(), false);
 							}	
 						else
 							{    
-							System.out.println("in here 1 with printer:" + invDto.getPrinter());
 							new PrintableBarcode(barcodePrintingService, invDto.getPrinter(),null).printBarcodes(inv.getInventoryId(), false);	
 							}
 						setResponsePage(getPage());
@@ -306,7 +302,6 @@ public class EditInventory extends WebPage
 		    	    	// issue 292	
 						break;	
 		    	    case "updatePrinter" :
-		    	    	System.out.println("here is get printer:" + invDto.getPrinter());
 					    break;
 		    	    }
 	    	}

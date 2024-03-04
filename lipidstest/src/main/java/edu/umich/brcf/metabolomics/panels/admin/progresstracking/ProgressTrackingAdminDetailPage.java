@@ -226,10 +226,12 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 	    	    String lilScript;
 	    	    if (didDelete)      
 	    	    	{
-	    	    	lilScript =   "var elemm = document.getElementById('" + afterDeleteJobNumber + "');"  + " setTimeout(() => elemm.focus(), 0);    sessionStorage.clear();";
-	    	    	Optional<AjaxRequestTarget> targetOptional = RequestCycle.get().find(AjaxRequestTarget.class);
-		    		targetOptional.ifPresent(target ->target.appendJavaScript(lilScript));
-	    	   
+	    	    	if (afterDeleteJobNumber.length() >= 7 )
+	    	    		{
+	    	    		lilScript =   "var elemm = document.getElementById('" + afterDeleteJobNumber + "');"  + " setTimeout(() => elemm.focus(), 0);    sessionStorage.clear();";
+	    	    		Optional<AjaxRequestTarget> targetOptional = RequestCycle.get().find(AjaxRequestTarget.class);
+	    	    		targetOptional.ifPresent(target ->target.appendJavaScript(lilScript));
+	    	    		}
 		    		             
 	    	    	}    
 	    	    else if (!didOnClose)      
