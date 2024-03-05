@@ -956,11 +956,9 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 				// mar2
 				target.prependJavaScript("if (confirm(' Are you sure you want to remove task:"  + gPtd.getProcessTracking().getTaskDesc() +  
                      " ')) { " +  confirmBehavior.getCallbackScript() + " }"  );					
-				didDelete = true;
-				
-				//// mar2 target.add(progressTrackingAdminDetailPageForm);
 				}
 			};
+		
 		return lnkbtn;    
 		} 
 	
