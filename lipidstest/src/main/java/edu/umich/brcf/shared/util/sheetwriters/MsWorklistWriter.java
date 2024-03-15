@@ -259,18 +259,26 @@ public class MsWorklistWriter extends SpreadSheetWriter implements Serializable,
 				XSSFCellStyle stylePlate= grabStyleWhite(workBook, true);
 				//stylePlate.setFillForegroundColor(IndexedColors.LIGHT_CORNFLOWER_BLUE.getIndex());
 				stylePlate.setFillForegroundColor(myColor);
+				// issue 334
+				stylePlate.setAlignment(HorizontalAlignment.LEFT);
 				stylePlate.setFillPattern(XSSFCellStyle.SOLID_FOREGROUND);
-				for (int i = 0; i < tokens.length; i++)      
+				for (int i = 0; i < tokens.length; i++)          
 					{	
 						// issue 410    
 					// issue 179
-					//issue 330
-					cellOfWsEntry =  PoiUtils.createRowEntry(rowCt, i , sheet,  tokens[i], stylePlate);
-						// issue 450
+					//issue 330 fix
+					// issue 334
+					String determineModeAndReplace = tokens[i].length() < 3 ? tokens[i] : (tokens[i].substring(0, tokens[i].length() -3)+  (strMode.equals("Positive") ? "P.d" : "N.d"));
+					
+					if ( ( i== IDDADATAFILECOL && tokens[i].length() >= 3))
+						cellOfWsEntry =  PoiUtils.createRowEntry(rowCt, i , sheet,  determineModeAndReplace, stylePlate);
+					else 
+						cellOfWsEntry = PoiUtils.createRowEntry(rowCt, i , sheet, tokens[i], stylePlate);
+					  // issue 450
 					   // cellOfWsEntry = PoiUtils.createRowEntry(rowCt, i, sheet, tokens[i].substring(0,tokens[i].length() -2 ) +   (strMode.equals("Positive") ? "-P" : "-N"), stylePlate);
 					cellOfWsEntry.setCellStyle(stylePlate);
 					//byte[] rgbB = Hex.decodeHex(chars1);
-					
+					        
 					}
 				rowCt++;
 				}
