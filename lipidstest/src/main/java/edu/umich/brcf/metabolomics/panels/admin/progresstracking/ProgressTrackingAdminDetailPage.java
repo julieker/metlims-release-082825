@@ -4,6 +4,8 @@
  */
 package edu.umich.brcf.metabolomics.panels.admin.progresstracking;
 
+import org.apache.wicket.AttributeModifier;
+import org.apache.wicket.Component;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -16,7 +18,11 @@ import java.util.Optional;
 import org.apache.wicket.AttributeModifier;
 import org.apache.wicket.Page;
 import org.apache.wicket.ajax.AbstractDefaultAjaxBehavior;
+import org.apache.wicket.ajax.AjaxEventBehavior;
 import org.apache.wicket.ajax.AjaxRequestTarget;
+import org.apache.wicket.ajax.attributes.AjaxCallListener;
+import org.apache.wicket.ajax.attributes.AjaxRequestAttributes;
+import org.apache.wicket.ajax.attributes.IAjaxCallListener;
 import org.apache.wicket.ajax.form.AjaxFormComponentUpdatingBehavior;
 import org.apache.wicket.ajax.markup.html.AjaxLink;
 import org.apache.wicket.ajax.markup.html.form.AjaxButton;
@@ -36,6 +42,7 @@ import org.apache.wicket.markup.html.list.ListView;
 import org.apache.wicket.model.CompoundPropertyModel;
 import org.apache.wicket.model.Model;
 import org.apache.wicket.model.PropertyModel;
+import org.apache.wicket.request.Request;
 import org.apache.wicket.request.cycle.RequestCycle;
 import org.apache.wicket.spring.injection.annot.SpringBean;
 
@@ -47,6 +54,7 @@ import edu.umich.brcf.metabolomics.layers.service.InventoryService;
 import edu.umich.brcf.metabolomics.panels.admin.progresstracking.ProgressTrackingDefaultPage.ProgressTrackingDefaultForm;
 import edu.umich.brcf.metabolomics.panels.lims.mixtures.MixtureInfo;
 import edu.umich.brcf.metabolomics.panels.lims.project.ProjectDetail2;
+import edu.umich.brcf.shared.layers.domain.Experiment;
 import edu.umich.brcf.shared.layers.domain.ProcessTracking;
 import edu.umich.brcf.shared.layers.domain.ProcessTrackingDetails;
 import edu.umich.brcf.shared.layers.domain.Project;
@@ -58,20 +66,25 @@ import edu.umich.brcf.shared.layers.service.MixtureService;
 import edu.umich.brcf.shared.layers.service.ProcessTrackingService;
 import edu.umich.brcf.shared.layers.service.ProjectService;
 import edu.umich.brcf.shared.layers.service.UserService;
+import edu.umich.brcf.shared.panels.utilitypanels.experimentsearch.GrabContactLabelPanelTracking;
+import edu.umich.brcf.shared.panels.utilitypanels.experimentsearch.GrabPILabelPanel;
+import edu.umich.brcf.shared.panels.utilitypanels.experimentsearch.GrabPILabelPanelTracking;
 import edu.umich.brcf.shared.util.StringParser;
 import edu.umich.brcf.shared.util.comparator.ProgressTrackDetailsComparator;
+import edu.umich.brcf.shared.util.utilpackages.ListUtils;
+import edu.umich.brcf.shared.util.widgets.AjaxPIField;
 
 
 public class ProgressTrackingAdminDetailPage extends WebPage
 	{
 	@SpringBean
 	CompoundService compoundService;
-	AjaxLink lnkResetAssignTo;
+	AjaxLink lnkResetAssignTo;    
 	
 	// issue 61
 	@SpringBean 
-	AliquotService aliquotService;
-	
+	AliquotService aliquotService;    
+	    
 	@SpringBean
 	AssayService assayService;     
 	ProcessTrackingDetails procTracDetails ;	
@@ -89,7 +102,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 	ExperimentService experimentService;
 	
 	boolean didOnClose = false;
-	
+	boolean openingList = false;
 	
 	
 	// issue 318
@@ -107,6 +120,14 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 	DropDownChoice<String> userNamesDD;
 	DropDownChoice<String> experimentDD;
 	DropDownChoice<String> assayDescDD;
+	public GrabPILabelPanelTracking  piDD;
+	GrabContactLabelPanelTracking  caDD;
+	
+	
+	//AjaxPIField userNameField;        
+	
+	//add(userNameField = new AjaxPIField("PI"));
+	
 	AbstractDefaultAjaxBehavior confirmBehavior;
 	//String assignedTo ;
 	String status ;
@@ -125,6 +146,10 @@ public class ProgressTrackingAdminDetailPage extends WebPage
     boolean inProgress = true;
     boolean completed = false;
     boolean inQueue = true; // issue 262
+    boolean allPIs = true;
+    boolean allContacts = true;
+    
+    
     String wfDescString;
     boolean collapse = false;
     //String expID;
@@ -151,6 +176,9 @@ public class ProgressTrackingAdminDetailPage extends WebPage
     AjaxCheckBox completedCheckBox;
     AjaxCheckBox inQueueCheckBox;
     AjaxCheckBox onHoldCheckBox;
+    AjaxCheckBox allPIsCheckBox;
+    AjaxCheckBox allContactsCheckBox;
+    
     String gJobId = "";
     ProcessTrackingDetails gptd ;
     Map <String, String> commentStringMap =  new HashMap<String, String>();
@@ -163,8 +191,13 @@ public class ProgressTrackingAdminDetailPage extends WebPage
     WebMarkupContainer tdDateCompleted ;
     WebMarkupContainer tdCommentHeader;
     WebMarkupContainer tddcomments;
+    WebMarkupContainer exTitle;
+   
     String afterDeleteJobNumber; 
     boolean didDelete = false;
+    boolean dropDownHappening = false;
+    
+    
     
     
     
@@ -183,12 +216,12 @@ public class ProgressTrackingAdminDetailPage extends WebPage
     
     AjaxLink lnk;
     AjaxButton lnkButton;
-    AjaxButton deleteButton;
+    AjaxButton deleteButton;     
 
     public ProgressTrackingAdminDetailPage(final String id) 
 		{
 		
-			
+    	
 		add(progressTrackingAdminDetailPageForm = new ProgressTrackingAdminDetailPageForm("progressTrackingAdminDetailPageForm"));
 		}
 
@@ -207,7 +240,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
     	String expID;
     	String assayDescID;
     	
-    	
+    	         
     	   @Override
     	public void onBeforeRender()
     		{
@@ -268,6 +301,23 @@ public class ProgressTrackingAdminDetailPage extends WebPage
     	 public ProgressTrackingAdminDetailPageForm (final String id)    
 			{		
 			super(id, new CompoundPropertyModel(procTracDetails ));	
+			exTitle= new WebMarkupContainer("exTitle")
+			
+			{
+		  /*  @Override 
+		    
+		    	public boolean isVisible()
+					{
+					return !dropDownHappening;
+					} */
+			};
+			exTitle.setOutputMarkupId(true);
+			if (dropDownHappening)				
+				exTitle.add(new AttributeModifier("style", "background-color:white;"));
+			else
+				exTitle.add(new AttributeModifier("style", "display:none;"));
+	    	add (exTitle)	;        
+	            
 			// issue 318
 			assayShortHandMap = processTrackingService.populateAssayShortHandMap();
 		   // super(id); 
@@ -286,7 +336,11 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 	        // issue 290
 	        /// issue 318
 	        glPTDforComments = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), true, assignedTo, false, inProgress, onHold, true, inQueue, false);
-	        glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), true, assignedTo, false, inProgress, onHold, completed, inQueue, false);
+	        add (piDD = buildSearchByPIPanel("PIDropDown"));
+	        add  (caDD = buildSearchByCAPanel("CADropDown")); 	
+	        piDD.setOutputMarkupId(true);
+	        caDD.setOutputMarkupId(true);
+	        glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), true, assignedTo, false, inProgress, onHold, completed, inQueue, false,piDD.userNameField.getDefaultModelObjectAsString(),   caDD.userNameField.getDefaultModelObjectAsString());
 	        glPTDAllExp.addAll(glPTD);
 	        commentStringMap = produceCommentMap ();    
 	        
@@ -368,7 +422,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 				{
 				public void onUpdate(AjaxRequestTarget target)
 					{
-					glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) , assignedTo, false, inProgress, onHold, completed, inQueue,false);
+					glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue,false, piDD.userNameField.getDefaultModelObjectAsString(),   caDD.userNameField.getDefaultModelObjectAsString());
 					target.add(progressTrackingAdminDetailPage);
 					}
 				});
@@ -383,27 +437,78 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 				public void onUpdate(AjaxRequestTarget target)
 					{
 	  
-					glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) , assignedTo, false, inProgress, onHold, completed, inQueue, false);
+					glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false, piDD.userNameField.getDefaultModelObjectAsString(), caDD.userNameField.getDefaultModelObjectAsString());
 					target.add(progressTrackingAdminDetailPage);
 					}
 				});
+	     	
+	     	
+	     	
 	     	     
 	    	///////////////////////////////////////////////////
+	     	
+	     	
+	    	add(inQueueCheckBox = new AjaxCheckBox("inQueue", new PropertyModel<Boolean>(this, "inQueue"))
+			{
+			public void onUpdate(AjaxRequestTarget target)
+				{ 
+				glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false, piDD.userNameField.getDefaultModelObjectAsString(), caDD.userNameField.getDefaultModelObjectAsString());
+				target.add(progressTrackingAdminDetailPage);   
+				}
+			});        
+	     	
+	    	
 	     
-	     	add(inQueueCheckBox = new AjaxCheckBox("inQueue", new PropertyModel<Boolean>(this, "inQueue"))
+	    	     
+	    	// issue 333
+	     	add(allPIsCheckBox = new AjaxCheckBox("allPIs", new PropertyModel<Boolean>(this, "allPIs"))
 				{
 				public void onUpdate(AjaxRequestTarget target)
 					{ 
-					glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) , assignedTo, false, inProgress, onHold, completed, inQueue, false);
-					target.add(progressTrackingAdminDetailPage);   
+					if (allPIs)
+						{
+						glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false);
+						piDD.userNameField.clearInput();
+						piDD.userNameField.setModelObject(null);
+						piDD.feedback.setVisible(false);
+						caDD.feedbackContact.setVisible(false);
+						exTitle.add(new AttributeModifier("style", "display:none;"));
+						target.add(progressTrackingAdminDetailPage);    
+						target.add(piDD.feedback);
+						target.add(caDD.feedbackContact);
+						}
+					
 					}
-				}); 	
+				}); 
 	     	
-			add(new AjaxCheckBox("completed", new PropertyModel<Boolean>(this, "completed"))
+	     	add(allContactsCheckBox = new AjaxCheckBox("allContacts", new PropertyModel<Boolean>(this, "allContacts"))
+				{
+				public void onUpdate(AjaxRequestTarget target)
+					{ 
+					if (allContacts)
+						{
+						glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false);
+						caDD.userNameField.clearInput();
+						caDD.userNameField.setModelObject(null);
+						piDD.feedback.setVisible(false);
+						caDD.feedbackContact.setVisible(false);
+						exTitle.add(new AttributeModifier("style", "display:none;"));
+						target.add(progressTrackingAdminDetailPage);
+						target.add(piDD.feedback);
+						target.add(caDD.feedbackContact);
+						}
+					
+					}
+				}); 
+	     	
+	     	
+	     	
+	     	
+			add(completedCheckBox = new  AjaxCheckBox("completed", new PropertyModel<Boolean>(this, "completed"))
 				{
 				public void onUpdate(AjaxRequestTarget target)
 					{  
-					glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) , assignedTo, false, inProgress, onHold, completed, inQueue, false);
+					glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false, piDD.userNameField.getDefaultModelObjectAsString(),   caDD.userNameField.getDefaultModelObjectAsString());
 					target.add(progressTrackingAdminDetailPage);  
 					}
 				});
@@ -422,12 +527,110 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 			experimentDD.add(buildStandardFormComponentUpdateBehavior("change", "updateExperiment"));
 			assayDescDD.add(buildStandardFormComponentUpdateBehavior("change", "updateAssayDesc"));
 	        
+	        
+	        ////////////////////////////////////////////////////
+	        
+	       // issue 333
+	        piDD.add(new AjaxEventBehavior("click") {	
+ 
+		      @Override
+		        protected void onEvent(AjaxRequestTarget target) 
+		            {
+				    Request request = RequestCycle.get().getRequest();
+				    String jsKeycode = request.getRequestParameters()
+                         .getParameterValue("keycode").toString();
+				    dropDownHappening = true;
+				    exTitle.add(new AttributeModifier("style", "background-color:white;display:block;"));
+				    target.add(exTitle);
+				    allPIs = false;
+				    target.add(allPIsCheckBox);				 //   target.add(progressTrackingAdminDetailPage);
+				    piDD.feedback.setVisible(true);
+				    caDD.feedbackContact.setVisible(false);
+				    target.add(piDD.feedback);
+				    target.add(caDD.feedbackContact);
+				    target.appendJavaScript("document.getElementById(\"allPI\").checked = false; ");
+				    target.add(allPIsCheckBox);
+		            }  
+		        });  
+	        ///////////////////////////////////////////
+	        
+	            
+	        
+	        piDD.add(new AjaxEventBehavior("keydown") {			
+    
+				 //////////////////
+		      @Override
+			        protected void onEvent(AjaxRequestTarget target) {
+		    	    exTitle.add(new AttributeModifier("style", "background-color:white;display:block;")); 
+		    	    target.add(exTitle); 
+		    	    allPIs = false;
+		    	    allContacts = true;
+		    	    target.appendJavaScript("document.getElementById(\"allPI\").checked = false; ");
+				    target.add(allPIsCheckBox); 
+				    target.appendJavaScript("document.getElementById(\"allcon\").checked = true; ");
+				    target.add(allContactsCheckBox); 
+				    caDD.userNameField.clearInput();
+					caDD.userNameField.setModelObject(null);
+					target.add(caDD.userNameField);
+		        }  }); 
+	        
+	             
+	        piDD.setOutputMarkupId(true);
+	        
+	        //issue 333
+	        ////////////////////////
+	        
+	        caDD.add(new AjaxEventBehavior("click") {	
+	        	 
+			      @Override
+			        protected void onEvent(AjaxRequestTarget target) 
+			            {
+					    Request request = RequestCycle.get().getRequest();
+					    String jsKeycode = request.getRequestParameters()
+	                         .getParameterValue("keycode").toString();   
+					    dropDownHappening = true;
+					    exTitle.add(new AttributeModifier("style", "background-color:white;display:block;"));
+					    target.add(exTitle);
+					 //   target.add(progressTrackingAdminDetailPage);
+					    
+					    allContacts = false;
+					    allContactsCheckBox.setDefaultModelObject(false);              
+					    target.appendJavaScript("document.getElementById(\"allcon\").checked = false;");
+					    target.add(allContactsCheckBox);
+					    
+			            }  
+			        });      
+		        ///////////////////////////////////////////
+		        
+		        
+		        
+		        caDD.add(new AjaxEventBehavior("keydown") {			
+	    
+					 //////////////////
+			      @Override
+				        protected void onEvent(AjaxRequestTarget target) {
+			    	    exTitle.add(new AttributeModifier("style", "background-color:white;display:block;")); 
+			    	    target.add(exTitle); 
+			    	    allContacts = false;
+			    	    target.appendJavaScript("document.getElementById(\"allcon\").checked = false;");
+					    target.add(allContactsCheckBox); 
+					    allPIs = true;
+			    	    allContacts = false;
+			    	    target.appendJavaScript("document.getElementById(\"allPI\").checked = true; ");
+					    target.add(allPIsCheckBox); 
+					    piDD.userNameField.clearInput();
+						piDD.userNameField.setModelObject(null);
+						target.add(piDD.userNameField);
+					   
+			        }  }); 
+		        
+	        //////////////////////
 			
 	        modal2.setWindowClosedCallback(new ModalWindow.WindowClosedCallback()
 	        	{
 	            public void onClose(AjaxRequestTarget target)
 	            	{
-	            	didOnClose = true;
+	            	didOnClose = true;     
 	            	////commentStringMap = produceCommentMap ();  
 	            	if (callingLink.equals("projectDetails"))        
 	            	    return;
@@ -596,7 +799,12 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 				    		// issue 39
 				    		AjaxLink expLink;
 				    		expLink =  new AjaxLink <Void>(linkID)
-				    			{			    		
+				    			{	
+				    			/* @Override 
+								public boolean isVisible()
+									{
+									return !dropDownHappening;
+									} */
 				    			@Override
 				    			public void onClick(AjaxRequestTarget target)
 				    				{
@@ -1028,35 +1236,47 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 		        	{		    	   
 		    	    case "updateUser" : 
 		    	    	// issue 292
-		    	    	completed = false;
+		    	    	/*completed = false;     
 	    	    		onHold = true;
 	    	    		inProgress = true;
-	    	    		inQueue = true;
+	    	    		inQueue = true;*/
 		    	    	if (assignedTo.equals("All Users"))
 		    	    		assignedTo = "";
 		    	    	// issue 290     
-		    	    	completed = false;
-		    	    	glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) , assignedTo, false, inProgress, onHold, false, true, false);
-		    	    	target.add(userNamesDD);
+		    	    	////don't always have completed flag    completed = false;
+		    	    	// issue 333
+		    	    	glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false, piDD.userNameField.getDefaultModelObjectAsString(),   caDD.userNameField.getDefaultModelObjectAsString()) ;
+		    	    	target.add(userNamesDD);      
+		    	    			        	    	
+		    	    	target.add(completedCheckBox);
 		    	    	target.add(progressTrackingAdminDetailPage);
-		    	    	break;
+		    	    	break;    
 		    	    case "updateStatus" : 
 		    	    	target.add(progressTrackingAdminDetailPage);
-		    	    	break;
+		    	    	break;   
 		    	    case "updateInProgress" :
-		    	    	glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) , assignedTo, false, inProgress, onHold, true, true, false);
+		    	    	glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, true, true, false, piDD.userNameField.getDefaultModelObjectAsString(),   caDD.userNameField.getDefaultModelObjectAsString());
 		    	    	target.add(progressTrackingAdminDetailPage);
 		    	    	// issue 273
 		    	    case "updateExperiment" :            
-		    	    	assayDescID = null; // issue 290    
-				    	glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) , assignedTo, false, inProgress, onHold, false, true, false);
+		    	    	assayDescID = null; // issue 290   
+		    	    	// issue 333
+		    	    	// issue 333
+				    	glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false,piDD.userNameField.getDefaultModelObjectAsString(),   caDD.userNameField.getDefaultModelObjectAsString());
 		    	    	// issue 273
 				    	// issue 292
+				    	// issue 333
+				    	
+				    	// issue 333
+				    	if (expID == null || expID.contentEquals("All Experiments")) 
+				    		expID = null; 
+				    		
+				    	/********************
 				    	completed = false;
 	    	    		onHold = true;
 	    	    		inProgress = true;
 	    	    		inQueue = true;
-		    	    	 if (expID == null || expID.contentEquals("All Experiments"))   
+		    	    	  if (expID == null || expID.contentEquals("All Experiments"))   
 		    	    		{	
 		    	    		 // issue 292
 		    	    		
@@ -1065,7 +1285,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 		    	    		glPTD = new ArrayList <ProcessTrackingDetails> ();
 		    	    		glPTD.addAll(glPTDAllExp);   
 		    	    		target.add(experimentDD);
-		    	    		}
+		    	    		}*************/
 		    	    	 // issue 287   
 		    	    	newAliquotList.add("Choose One"); 
 		    	    	newAliquotList.add("All Assays");
@@ -1078,11 +1298,12 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 		    	    	target.add(progressTrackingAdminDetailPage);
 		    	    	break;
 		    	    case "updateAssayDesc" :
+		    	    	// issue 333
 		    	    	// issue 292
-		    	    	completed = false;
+		    	    	/*completed = false;
 	    	    		onHold = true;
 	    	    		inProgress = true;
-	    	    		inQueue = true;
+	    	    		inQueue = true;*/
 		    	    	if (!StringUtils.isNullOrEmpty (expID))
 		    	    		newAliquotList.add("All Assays");
 		    	    	newAliquotList.addAll(processTrackingService.allAssayNamesForExpIdInTracking(expID, false)  );		    	      	    	
@@ -1091,12 +1312,14 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 		    	    		{	
 		    	    		assayDescID = null;
 		    	    		target.add(assayDescDD);
-		    	    		}
-						 
-						glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) , assignedTo, false, inProgress, onHold, false, true, false);
+		    	    		}    
+						// issue 333 
+						glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false, piDD.userNameField.getDefaultModelObjectAsString(),   caDD.userNameField.getDefaultModelObjectAsString());
 						target.add(progressTrackingAdminDetailPage);
 						
-						break;	    
+						break;	 
+		    	    case "updatePiSearch" :      
+		    	    	break;
 		    	    }
 		    	}
 		    };
@@ -1104,10 +1327,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 	
 	
 	// 290
-	
-  
 
-	
 	// issue 273
 	 public DropDownChoice buildExperimentDropDown(final String id)
 		{
@@ -1152,17 +1372,27 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 		public void setInProgress (boolean e) { inProgress = e; }
 		public boolean getInQueue() { return inQueue; }
 		public void setInQueue (boolean e) { inQueue = e; }
+		
+		// issue 333
+		public boolean getAllPIs () { return allPIs ; }
+		public void setAllPIs  (boolean e) { allPIs  = e; }    
+		
+		// issue 333
+		public boolean getAllContacts () { return allContacts ; }
+		public void setAllContacts  (boolean e) { allContacts  = e; }
+		
+		
 		public boolean getCompleted() { return completed; }
 		public void setCompleted (boolean e) { completed = e; }
 		public String getAssayDescID ()
 			{
 			return this.assayDescID;
-			}
+			}    
 		public void setAssayDescID (String assayDescID)
 			{
-			this.assayDescID = assayDescID;    
+			this.assayDescID = assayDescID;        
 			}
-
+    
 		 public Map <String, String> buildNumberOfSamplesMap ()
 			 {
 			 Map <String, String> numberSamplesMap =  new HashMap<String, String>();
@@ -1189,7 +1419,206 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 			 	 }   
 			 return investigatorContactMap;   
 			 }
+		      
+		 // issue 333
+		 /////////////////////////////////////////////////////////
 		 
+		 
+		 GrabPILabelPanelTracking buildSearchByPIPanel(String id)
+			{
+			return new GrabPILabelPanelTracking(id)
+				{
+			
+				@Override
+				protected void onSelect(String contact, AjaxRequestTarget target)
+					{
+					try   
+						{           
+						glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false  );
+						glPTD = processTrackingService.addBlankLinksToPtdList (glPTD, false); 
+				        dropDownHappening = false;
+				        exTitle.add(new AttributeModifier("style", "display:none;"));
+					    target.add(exTitle);         
+					    List <ProcessTrackingDetails> glPTDPI = new ArrayList <ProcessTrackingDetails> ();
+					    for (int i=0; i<glPTD.size(); i++)
+					    	{
+					    	if (glPTD.get(i).getJobid().length() < 7)
+					    		continue;
+					    	
+					    	if (glPTD.get(i).getExperiment().getProject().getClient().getLab().contains(contact))
+					    		{
+					    		glPTDPI.add(glPTD.get(i));
+					    		}
+					    	}
+   
+						 glPTD =  new ArrayList <ProcessTrackingDetails> ();
+						 glPTD.addAll(glPTDPI);
+						 glPTD = processTrackingService.addBlankLinksToPtdList (glPTD, false); 
+					 
+							/////////////////////
+						 allPIs = false;
+						 target.add(allContactsCheckBox);
+						 target.add(allPIsCheckBox);
+						 ///////////////////
+						 
+						 target.add(progressTrackingAdminDetailPageForm);
+						 
+						 }
+					catch (Exception e) { e.printStackTrace(); }
+					}
+
+				@Override 
+				public boolean isVisible()
+					{
+					//return !allPIs;
+					return true;
+					}
+				
+				
+				/// issue 333
+				@Override
+				public Iterator getUserChoices(String input)
+					{
+					List<String> choices = new ArrayList();
+					
+					try
+						{
+						// issue 333
+						//List<String> contactChoices  = clientService.allTrackingContacts(false);
+						List<String> contactChoices  = processTrackingService.allTrackingPIs();
+					    glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), true, assignedTo, false, inProgress, onHold, completed, inQueue, false);
+					    List <String>  listPIs = new ArrayList <String> ();
+						Map<String, String> map = new HashMap<String, String>();
+
+						for (ProcessTrackingDetails ptd : glPTD)   
+						    {
+							String name = ptd.getExperiment().getProject().getClient().getLab();
+							if (map.get(name) == null)
+								{
+								map.put(name, "");
+								listPIs.add(name);      
+								}
+					    	
+							} 
+						Collections.sort(listPIs); 
+					    
+					    
+					    
+					    
+					    for (String contact : listPIs) {
+							if (contact.toUpperCase().contains(input.toUpperCase()))
+								choices.add(contact);
+							}
+						}
+					catch(IllegalStateException ie){  }
+					
+					return choices.iterator();
+					
+					} 
+				};
+			}
+		 
+		////////////////////////////////////////////////////////////////////////
+		 
+		 GrabContactLabelPanelTracking buildSearchByCAPanel(String id)
+			{
+			return new GrabContactLabelPanelTracking(id)
+				{
+				@Override
+				protected void onSelect(String contact, AjaxRequestTarget target)
+					{
+					try   
+						{
+						glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false);
+						glPTD = processTrackingService.addBlankLinksToPtdList (glPTD, false); 
+				        dropDownHappening = false;
+				        exTitle.add(new AttributeModifier("style", "display:none;"));
+					    target.add(exTitle);
+					    List <ProcessTrackingDetails> glPTDPI = new ArrayList <ProcessTrackingDetails> ();
+					    for (int i=0; i<glPTD.size(); i++)
+					    	{
+					    	if (glPTD.get(i).getJobid().length() < 7)
+					    		continue;
+					    	//ptd.getExperiment().getProject().getContactPerson().getFullNameByLast()
+					    	if (glPTD.get(i).getExperiment().getProject().getContactPerson().getFullNameByLast().contains(contact))
+					    		glPTDPI.add(glPTD.get(i));	
+					    	}
+					         
+					         
+					 glPTD =  new ArrayList <ProcessTrackingDetails> ();
+					 glPTD.addAll(glPTDPI);
+					 glPTD = processTrackingService.addBlankLinksToPtdList (glPTD, false); 
+					/////////////////////
+					 allContacts = false;
+					 target.add(allContactsCheckBox);
+					 target.add(allPIsCheckBox);
+					 ///////////////////
+				     target.add(progressTrackingAdminDetailPage);
+						}
+					catch (Exception e) { e.printStackTrace(); }
+					}
+				
+				
+				
+				@Override 
+				public boolean isVisible()
+					{
+					return true;
+					}
+				
+				// issue 333
+				@Override
+				public Iterator getUserChoices(String input)
+					{
+					List<String> choices = new ArrayList();
+					
+					try
+						{
+						// issue 333
+						//List<String> contactChoices  = clientService.allTrackingContacts(false);
+						List<String> contactChoices  = processTrackingService.allTrackingPIs();
+					    glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), true, assignedTo, false, inProgress, onHold, completed, inQueue, false);
+					    List <String>  listPIs = new ArrayList <String> ();
+						Map<String, String> map = new HashMap<String, String>();
+						
+						// issue 333
+						for (ProcessTrackingDetails ptd : glPTD)   
+						    {
+							String name = ptd.getExperiment().getProject().getContactPerson().getFullNameByLast();
+							if (map.get(name) == null)
+								{
+								map.put(name, "");
+								listPIs.add(name);      
+								}
+					    	
+							} 
+						Collections.sort(listPIs); 
+					    
+					    
+					    
+					    
+					    for (String contact : listPIs) {
+							if (contact.toUpperCase().contains(input.toUpperCase()))
+								choices.add(contact);
+							}
+						}
+					catch(IllegalStateException ie){  }
+					
+					return choices.iterator();
+					
+					} 
+				
+				    
+				
+				
+				};
+			}
+		 
+		 
+		 ///////////////////////////////////////////////////////////////////////
+		 
+		 
+		 /////////////////////////////////////////////////////////
 		 public Map <String, String> buildServiceRequestMap ()
 			 {
 			 Map <String, String> serviceRequestMap =  new HashMap<String, String>();

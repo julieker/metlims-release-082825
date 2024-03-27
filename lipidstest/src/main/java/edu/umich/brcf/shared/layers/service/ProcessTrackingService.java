@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.transaction.annotation.Transactional;
+
+import edu.emory.mathcs.backport.java.util.Collections;
 import edu.umich.brcf.shared.layers.dao.AssayDAO;
 import edu.umich.brcf.shared.layers.dao.ExperimentDAO;
 import edu.umich.brcf.shared.layers.dao.ProcessTrackingDAO;
@@ -22,6 +24,8 @@ import edu.umich.brcf.shared.layers.dto.ProcessTrackingDTO;
 import edu.umich.brcf.shared.layers.dto.ProcessTrackingDetailsDTO;
 import edu.umich.brcf.shared.util.io.StringUtils;
 import edu.umich.brcf.shared.util.utilpackages.DateUtils;
+import java.util.ArrayList;
+import java.util.HashMap;
 
 @Transactional(rollbackFor = Exception.class)
 public class ProcessTrackingService 
@@ -137,7 +141,14 @@ public class ProcessTrackingService
 	public List<ProcessTrackingDetails> loadAllTasksAssigned(String expId, String assayDescId, boolean allExpAssay, String assignedTo, boolean isCurrent, boolean isInProgress, boolean isOnHold, boolean isCompleted, boolean isInQueue, boolean isGant)
 		{
 		return processTrackingDao.loadAllTasksAssigned(expId,assayDescId, allExpAssay, assignedTo, isCurrent, isInProgress, isOnHold, isCompleted, isInQueue, isGant);
-		}
+		}   
+	
+	/// issue 333
+	public List<ProcessTrackingDetails> loadAllTasksAssigned(String expId, String assayDescId, boolean allExpAssay, String assignedTo, boolean isCurrent, boolean isInProgress, boolean isOnHold, boolean isCompleted, boolean isInQueue, boolean isGant, String pInput, String cInput)
+		{
+		return processTrackingDao.loadAllTasksAssigned(expId,assayDescId, allExpAssay, assignedTo, isCurrent, isInProgress, isOnHold, isCompleted, isInQueue, isGant, pInput, cInput);
+		} 
+	
 	
 	// issue 318
 	public Map <String, String> populateAssayShortHandMap()
@@ -471,4 +482,53 @@ public class ProcessTrackingService
 	 	{
 		processTrackingDao.initializeProcessKids (vPTD);	 
 	 	}
+	 
+	 // issue 333
+	 public List<String> allTrackingPIs()
+		{
+		List <String>  listPIs = new ArrayList <String> ();
+		Map<String, String> map = new HashMap<String, String>();
+		
+		
+		for (ProcessTrackingDetails ptd : listProcTrackDetails())   
+		    {
+			String name = ptd.getExperiment().getProject().getClient().getLab();
+			if (map.get(name) == null)
+				{
+				map.put(name, "");
+				listPIs.add(name);
+				}
+	    	
+			} 
+		Collections.sort(listPIs);           
+		return listPIs;
+		}
+	 
+	 
+	 
+	 
+	 // issue 
+	 public List<String> allTrackingContacts()
+		{
+		List <String>  listContacts = new ArrayList <String> ();
+		Map<String, String> map = new HashMap<String, String>();
+		
+		
+		for (ProcessTrackingDetails ptd : listProcTrackDetails())   
+		    {
+			
+			String name = ptd.getExperiment().getProject().getContactPerson().getFullNameByLast();
+			if (map.get(name) == null)
+				{
+				map.put(name, "");
+				listContacts.add(name);
+				}
+	    	
+			} 
+		Collections.sort(listContacts);           
+		return listContacts;
+		}
+	 
+	 
+	 
     }

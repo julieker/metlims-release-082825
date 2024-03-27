@@ -618,9 +618,25 @@ public class ExperimentDAO extends BaseDAO
 
 		List<String> eidList = query.getResultList();
 		return eidList;
-		}
+		} 
+	
+	// issue 333
+	public List<String> loadExperimentIdsByClientContactTracking(String contact)
+	{
+	String searchString = contact.replaceAll(",", "").replaceAll("'", "''"); // issue 462
+	Query query = getEntityManager().createQuery(
+			"select distinct(e.expID) from Project p, Experiment e, Client c , ProcessTrackingDetails pt "
+					+ "where e.project.projectID=p.projectID and p.client.clientID=c.clientID "
+				    + " and c.lab = '" + searchString + "'"
+				    + " and pt.experiment.expID = e.expID");
+
+	List<String> eidList = query.getResultList();
+	return eidList;
+	}
+	       
 	
 	// issue 181
+	// issue 333
 	public List<String> loadExperimentIdsByContact(String contact)
 		{
 		String searchString = contact.replaceAll(",", "").replaceAll("'", "''"); // issue 462

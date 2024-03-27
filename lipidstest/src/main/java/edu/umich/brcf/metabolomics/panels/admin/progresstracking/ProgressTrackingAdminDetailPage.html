@@ -97,7 +97,8 @@ section {
   padding-top: 43px;    
  
   /*background: #220;*/
-  background-color: blue;        
+  background-color: blue;  
+  width: 1450px;      
 }
 section.positioned {
   position: absolute;
@@ -105,18 +106,19 @@ section.positioned {
   left:100px;
   width:800px;
   box-shadow: 0 0 15px #220;
-}
+}    
 .container {
   overflow-y: auto;
   /* height: 200px; */
   height: 800px;
+  width: 1450px;      
 }
 table {
   border-spacing: 0;
-  width:100%;
+  width:100%;    
 }
 td + td {
-  border-left:1px solid #eee;
+  border-left:1px solid #eee;       
 }
 td, th {
 border-top:1px solid #eee;  
@@ -169,7 +171,7 @@ th:first-child div{
 			<br>
 			<br>
 			 
-			<br>   
+			<br>      
 			-->     
 			    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 		   		<span wicket:id = "titleLabel" style = "text-align : left; font-weight : bold; color :  #0053CF">View Progress Tracking</span> &nbsp;&nbsp;&nbsp;
@@ -180,28 +182,7 @@ th:first-child div{
 		   	     	-->
 		   	     	&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 		   	     	<input wicket:id="close" type="button" style = "margin-left : 15px; width : 100px;"  value="Close"/>
-                    <br>  
-                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;              
-                   <span> Search by assigned to: </span>
-                   &nbsp;            
-                   <span> Search by experiment: </span>
-                   &nbsp;&nbsp;
-                             
-                   <span> Search by assay: </span>
-                   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                   
-                   <br>
-                   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                 <select wicket:id = "assignedTo"></select> 
-                 
-                     &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                 <select wicket:id = "experimentDropDown"></select>
-                 
-                     &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                 <select wicket:id = "assayDescDropDown"></select>                
-                
-		
-			       &nbsp;&nbsp;
+                   &nbsp;&nbsp;&nbsp;
 			        <span> On hold: </span>
 			        <input wicket:id="onHold" type="checkbox"/>
 			        
@@ -216,10 +197,87 @@ th:first-child div{
 			         &nbsp;&nbsp;
 			        <span> In Queue: </span>
 			        <input wicket:id="inQueue" type="checkbox"/>
-			      <br>
-			      <br>
-			      <br>
-                  
+                    <br> 
+                    <table style="width:90%">
+                    <tr>
+                       
+                   <td nowrap>           
+                   <span style=" white-space:nowrap;"> Search by assigned to: </span>
+                   </td> 
+                   <td nowrap>     
+                             
+                   <span style=" white-space:nowrap;"> Search by experiment: </span>
+                  </td> 
+                   <td nowrap >
+                             
+                   <span style=" white-space:nowrap;" > Search by assay: </span>
+                   </td> 
+                   <td nowrap style="width: 90px;">
+                        
+                   <span style=" white-space:nowrap; "> Search by PI: </span>
+                   &nbsp;&nbsp;&nbsp;&nbsp;
+                   <span style=" white-space:nowrap; "> All PIs: </span>
+                      <input id="allPI" wicket:id="allPIs" type="checkbox"/>
+                   </td>
+                   
+                   <td nowrap style="width: 90px;">
+                   
+                   <span style="white-space:nowrap;"> Search by Contact: </span>
+                    &nbsp;&nbsp;&nbsp;&nbsp;
+                   <span style=" white-space:nowrap; "> All Contacts: </span>
+                      <input id="allcon" wicket:id="allContacts" type="checkbox"/>
+                   </td>
+                   </tr>         
+                     
+                                                   
+                        	
+                	<tr>
+                	<td  nowrap> 
+                 <select wicket:id = "assignedTo"></select> 
+                 </td>
+                   <td nowrap >
+                 <select  wicket:id = "experimentDropDown"></select>
+                 </td>
+                  <td  nowrap >  
+                 <select  wicket:id = "assayDescDropDown"></select>   
+                 
+                     </td> 
+                     <td nowrap>  
+                     
+                                                                              
+                
+                     <span style=" white-space:nowrap; width:90px;" wicket:id = "PIDropDown"></span>
+                     
+                     </td>
+                     
+                     <td nowrap >
+                     <span style=" white-space:nowrap; width:90px; " wicket:id = "CADropDown"></span>
+                     
+                     </td>
+                     </tr>
+                     </table>   
+                 
+                               
+                                                         
+                 <div  wicket:id = "exTitle" >               
+                 <br>
+                 <br>
+                 <br>
+                 <br>
+                 <br>
+                 <br>
+                 <br>
+                 <br>
+                 <br>
+                 <br>
+                 <br>
+                 <br>
+                 <br>
+                 <br>
+                 <br>
+                 <br>
+                 <br>
+                 </div>         
        
         <center>	
     </center>
@@ -233,7 +291,7 @@ th:first-child div{
      
        <thead>
         <tr>
-           <th>
+           <th   >
             Experiment
             <div>Experiment </div>
           </th>

@@ -320,11 +320,13 @@ public class ProcessTrackingDAO extends BaseDAO
 	
 	///////////////////////////////////////////////////////////////////
 	
-	
-	
-	
-	
 	public List<ProcessTrackingDetails> loadAllTasksAssigned(String expId, String assayDescId , boolean allExpAssay, String assignedTo, boolean isCurrent, boolean isInProgress, boolean isOnHold, boolean isComplete, boolean isInqueue, boolean isGantt)
+		{
+		return loadAllTasksAssigned(expId, assayDescId ,  allExpAssay, assignedTo,  isCurrent,  isInProgress,  isOnHold,  isComplete,  isInqueue,  isGantt, null, null);
+		}
+	
+	/// issue 333
+	public List<ProcessTrackingDetails> loadAllTasksAssigned(String expId, String assayDescId , boolean allExpAssay, String assignedTo, boolean isCurrent, boolean isInProgress, boolean isOnHold, boolean isComplete, boolean isInqueue, boolean isGantt, String piInput, String contactInput)
 		{
 		List<ProcessTrackingDetails> ptdListWF = new ArrayList <ProcessTrackingDetails> ();
 		List<ProcessTrackingDetails> ptdListWFInProgress = new ArrayList <ProcessTrackingDetails> ();
@@ -335,7 +337,7 @@ public class ProcessTrackingDAO extends BaseDAO
 		if (allExpAssay && StringUtils.isNullOrEmpty(assayDescId))
 			{
 			ptdList =  getEntityManager().createQuery("from ProcessTrackingDetails pd  order by   experiment.expID, assay.assayId, detailOrder  ")
-			.getResultList();   
+			.getResultList();     
 			}
 		else if ((allExpAssay || StringUtils.isNullOrEmpty(expId)) && !StringUtils.isNullOrEmpty(assayDescId))
 			ptdList =  getEntityManager().createQuery("from ProcessTrackingDetails pd  where pd.assay.assayId= ?2  order by   experiment.expID, assay.assayId, detailOrder  ").setParameter(2, assayDescId)
@@ -403,7 +405,7 @@ public class ProcessTrackingDAO extends BaseDAO
 					    //ptdListWF.add(ptd); 
 					    itBelongs = true;     
 						}
-				}
+				}     
 		
 		   if (!StringUtils.isNullOrEmpty(assignedTo) && !assignedTo.equals("All Users"))
 				{
@@ -418,13 +420,47 @@ public class ProcessTrackingDAO extends BaseDAO
 				
 		  
 		   }
+		
+		 List<ProcessTrackingDetails> ptdListWFTemp = new ArrayList <ProcessTrackingDetails> ();
+		
+		 // issue 333   
+		 if (!StringUtils.isNullOrEmpty(piInput))			 
+		 	{   
+		    for (ProcessTrackingDetails ptd : ptdListWF)
+		    	{
+		    	if ((ptd.getExperiment().getProject().getClient().getLab().contains(piInput)))    		
+					{
+					ptdListWFTemp.add(ptd);       
+					}
+				
+		    	}
+		    ptdListWF = new ArrayList <ProcessTrackingDetails> ();
+		    ptdListWF.addAll(ptdListWFTemp);    
+		 	}       
+	     ptdListWFTemp = new ArrayList <ProcessTrackingDetails> ();
+		 // issue 333   
+		 if (!StringUtils.isNullOrEmpty(contactInput))			 
+		 	{   
+		    for (ProcessTrackingDetails ptd : ptdListWF)
+		    	{
+		    	if (ptd.getExperiment().getProject().getContactPerson().getFullNameByLast().contains(contactInput))    		
+					{
+					ptdListWFTemp.add(ptd);
+					}
+				
+		    	}    
+		    ptdListWF = new ArrayList <ProcessTrackingDetails> ();
+		    ptdListWF.addAll(ptdListWFTemp);
+		 	}
+		 
+		     
 		// issue 290
-		  List<ProcessTrackingDetails> ptdListWFTemp = new ArrayList <ProcessTrackingDetails> ();
+		  ptdListWFTemp = new ArrayList <ProcessTrackingDetails> ();
 		  //ptdListWFTemp.addAll(ptdListWF);
 		  i=0;
 		  for (ProcessTrackingDetails ptd : ptdListWF) 
 			  {
-			  if (i==0 && !isGantt)          
+			  if (i==0 && !isGantt)                  
 					{
 				    ptdListWFTemp.add(new ProcessTrackingDetails(" ", null, null, null, " ",  null,  ptd.getExperiment(), null, " ", ptd.getAssay(), " ", null, 
 							null)); 

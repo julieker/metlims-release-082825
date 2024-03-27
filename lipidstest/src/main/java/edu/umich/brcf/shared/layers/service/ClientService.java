@@ -70,6 +70,7 @@ public class ClientService
 		}
 
 	
+	
 	public List<String> allContactsWithIds()
 		{
 		return clientDao.allContactsWithIds();
@@ -100,11 +101,35 @@ public class ClientService
 		if (!StringUtils.isEmptyOrNull(clientId) && FormatVerifier.verifyFormat(Client.fullIdFormat, clientId))
 			searchStr = StringParser.parseName(str);
 				
-		
+		    
 		List<String> eidList = null; 
 		try  
 			{
-			eidList = experimentDao.loadExperimentIdsByClientContact(searchStr);
+		    eidList = experimentDao.loadExperimentIdsByClientContact(searchStr);
+			}
+		catch (Exception e)
+			{
+			throw new RuntimeException("Error while loading contact with name " + searchStr +  "from database");
+			}
+		
+		return (eidList.size() > 0);
+		} 
+	
+	public boolean verifyContactExistsTracking(String str)
+		{
+		if (StringUtils.isEmptyOrNull(str)) 
+			throw new RuntimeException("Contact name can't be null");
+		
+		String searchStr = str;
+		String clientId = StringParser.parseId(str);
+		if (!StringUtils.isEmptyOrNull(clientId) && FormatVerifier.verifyFormat(Client.fullIdFormat, clientId))
+			searchStr = StringParser.parseName(str);
+		   		
+		    
+		List<String> eidList = null; 
+		try  
+			{
+			eidList = experimentDao.loadExperimentIdsByClientContactTracking(searchStr);
 			}
 		catch (Exception e)
 			{
