@@ -380,10 +380,11 @@ public class AutoAddControlsPanel extends Panel
 				if (originalWorklist.getDefaultPool())
 					{
 					// issue 253
-					if (poolSpacingA > 0 &&  originalWorklist.getMasterPoolsAfter() <= 2)
+					// issue 338
+					if (poolSpacingA > 0 &&  originalWorklist.getMasterPoolsAfter() <= 1)
 						{
-						target.appendJavaScript(buildHTMLSetString(24,24,originalWorklist.getMasterPoolsAfter() ==1 ? "1" : "2"));
-						originalWorklist.setMasterPoolsAfter(2);
+						target.appendJavaScript(buildHTMLSetString(24,24,"1"));
+						originalWorklist.setMasterPoolsAfter(1);
 						}
 					if (poolSpacingA > 0 &&  originalWorklist.getMasterPoolsBefore() <= 2)
 						{
@@ -600,9 +601,10 @@ public class AutoAddControlsPanel extends Panel
 			    	}
 		    	else
 		    		// issue 253
+		    		// issue 338
 		    		{
-				    if (poolSpacingA > 0 &&  (originalWorklist.getMasterPoolsAfter() == 2 || originalWorklist.getMasterPoolsAfter() == 0))
-				        originalWorklist.setMasterPoolsAfter(2);
+				    if (poolSpacingA > 0 &&  (originalWorklist.getMasterPoolsAfter() == 1 || originalWorklist.getMasterPoolsAfter() == 0))
+				        originalWorklist.setMasterPoolsAfter(1);
 				    if (poolSpacingA > 0 &&  (originalWorklist.getMasterPoolsBefore() == 2 ||  originalWorklist.getMasterPoolsBefore() == 0 ))
 				    	originalWorklist.setMasterPoolsBefore(2);
 				    if (poolSpacingB > 0 &&  (originalWorklist.getBatchPoolsAfter() == 1 || originalWorklist.getBatchPoolsAfter() == 0))
@@ -710,11 +712,12 @@ public class AutoAddControlsPanel extends Panel
 	        		}
 	        	// issue 169
 	        	// issue 253
+	        	// issue 338
 	        	if (originalWorklist.getDefaultPool())
 		        	{
-		        	if (poolSpacingA > 0 &&  (originalWorklist.getMasterPoolsAfter() == 2 || originalWorklist.getMasterPoolsAfter() == 0))
+		        	if (poolSpacingA > 0 &&  (originalWorklist.getMasterPoolsAfter() == 1 || originalWorklist.getMasterPoolsAfter() == 0))
 		        		{
-		        		originalWorklist.setMasterPoolsAfter(2);
+		        		originalWorklist.setMasterPoolsAfter(1);
 		        		customizeControlGroupPageDialog.setMasterPoolsAfter(originalWorklist.getMasterPoolsAfter());
 		        		}
 		        	if (poolSpacingA > 0 &&  (originalWorklist.getMasterPoolsBefore() == 2 ||  originalWorklist.getMasterPoolsBefore() == 0 ))
@@ -1710,7 +1713,9 @@ public class AutoAddControlsPanel extends Panel
 			alreadyBlank = true;
 	        }
 		
-		for (int i = 0; i < nChearBlanks; i++)
+		// issue 338 
+		// for (int i = 0; i < nChearBlanks; i++)
+		if  (nChearBlanks >= 1)
 			{
 			if ("Urine".equals(originalWorklist.getChearBlankType()))
 				id = controlService.controlIdForNameAndAgilent("Reference 1 - urine");
