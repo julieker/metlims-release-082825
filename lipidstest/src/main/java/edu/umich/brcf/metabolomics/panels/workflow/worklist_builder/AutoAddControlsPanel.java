@@ -590,7 +590,8 @@ public class AutoAddControlsPanel extends Panel
 		    	// issue 253
 		    	if (!originalWorklist.getDefaultPool())
 			    	{
-			    	if ( poolSpacingA > 0 && originalWorklist.getMasterPoolsAfter() == 2)
+		    		/// issue 338
+			    	if ( poolSpacingA > 0 && originalWorklist.getMasterPoolsAfter() == 1)
 			    		originalWorklist.setMasterPoolsAfter(0);
 			    	if (poolSpacingA > 0 &&  originalWorklist.getMasterPoolsBefore() == 2)
 			    		originalWorklist.setMasterPoolsBefore(0);
@@ -601,7 +602,7 @@ public class AutoAddControlsPanel extends Panel
 			    	}
 		    	else
 		    		// issue 253
-		    		// issue 338
+		    		// issue 338      
 		    		{
 				    if (poolSpacingA > 0 &&  (originalWorklist.getMasterPoolsAfter() == 1 || originalWorklist.getMasterPoolsAfter() == 0))
 				        originalWorklist.setMasterPoolsAfter(1);
@@ -2461,7 +2462,6 @@ public class AutoAddControlsPanel extends Panel
 						   //gWp.form.gDidDrop = true;
 						   // issue 315
 						   originalWorklist.rebuildEverything();
-						   System.out.println("okay did rebuild");
 						   target.add(gWp);
 						   target.add(gWp.form.downloadListButton);
 					    break;

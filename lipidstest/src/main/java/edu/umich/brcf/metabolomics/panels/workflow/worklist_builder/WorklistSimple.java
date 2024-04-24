@@ -1819,11 +1819,12 @@ public class WorklistSimple implements Serializable
 	public String grabAgilentOutputName(String sampleLabel, String tag, String expId, String aid, String yearStr, String monthAsStr, 
 			String dts,  String instrument, String mode)
 		//issue 233
+	    // issue 338
 	    {
 		String thePosNegSub = "";		
 		thePosNegSub = (getSelectedPlatform().equals("agilent") ? (getSelectedMode().contains("Positive") ? "pos" : "neg") + "\\" : "");
 		String tagLabel = ""; //(tag != null && tag.length() > 0) ? tag + "-" : "";
-		return "D:\\MassHunter\\Data\\"   +  yearStr + "\\" +  monthAsStr + "\\" + expId +  "\\" +  mode   +  (StringUtils.isNullOrEmpty(mode) ? "" : "\\")  + thePosNegSub   + dts + "-" + expId + "-" + aid
+		return (instrument.equals("IN0026")? "C:" : "D:")  + "\\MassHunter\\Data\\"   +  yearStr + "\\" +  monthAsStr + "\\" + expId +  "\\" +  mode   +  (StringUtils.isNullOrEmpty(mode) ? "" : "\\")  + thePosNegSub   + dts + "-" + expId + "-" + aid
  					+ "-" + instrument + "-" + tagLabel + sampleLabel + "-"  + (getSelectedMode().contains("Positive") ? "P" : "N");
 		}
 	

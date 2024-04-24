@@ -180,7 +180,9 @@ public class MsWorklistWriter extends SpreadSheetWriter implements Serializable,
 		// issue 32
 		// issue 247
 		if (worklist.getIsCustomDirectoryStructure())
-		    return ((StringUtils.isEmptyOrNull(worklist.getCustomDirectoryStructureName()) ? " " : worklist.getCustomDirectoryStructureName()) +   "\\IDDA\\" + ( (workSheetOrMode.contains("Pos") ? "pos" : "neg") + "\\"    ) +  iddaString).replace("\\\\", "\\"); 	// issue 32					
+			// issue 338
+		    //return ((StringUtils.isEmptyOrNull(worklist.getCustomDirectoryStructureName()) ? " " : worklist.getCustomDirectoryStructureName()) +   "\\IDDA\\" + ( (workSheetOrMode.contains("Pos") ? "pos" : "neg") + "\\"    ) +  iddaString).replace("\\\\", "\\"); 	// issue 32		
+			return ((StringUtils.isEmptyOrNull(worklist.getCustomDirectoryStructureName()) ? " " : worklist.getCustomDirectoryStructureName()) +   "\\IDDA\\"  +  iddaString).replace("\\\\", "\\"); 
 		// issue 247
 		if (vOutputFileName.indexOf("\\") < 0 || worklist.getUseGCOptions() )
 		    return "IDDA\\" + ( (workSheetOrMode.contains("Pos") ? "pos" : "neg") + "\\"    ) + iddaString; // issue 32 issue 48		

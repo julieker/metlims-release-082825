@@ -303,11 +303,16 @@ public abstract class BaseWorklistPanel extends Panel
 		    @Override
 		    public void onUpdate(AjaxRequestTarget target)
 			    {
+		    	
 		    	// issue 32
 		    	if (worklist.getIsCustomDirectoryStructure())
 		    		target.appendJavaScript("alert('Please enter in a non-blank custom IDDA directory');");
-				target.add(container);
-			    }
+		    	
+		    	//else 
+		    	// issue 338
+		    	updateIddaList ();	   
+		    	target.add(container);
+			    }   
 		    };
 	    return box;
 	    }
