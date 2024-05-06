@@ -148,7 +148,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
     boolean inQueue = true; // issue 262
     boolean allPIs = true;
     boolean allContacts = true;
-    
+    boolean finishedExp = false;
     
     String wfDescString;
     boolean collapse = false;
@@ -178,6 +178,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
     AjaxCheckBox onHoldCheckBox;
     AjaxCheckBox allPIsCheckBox;
     AjaxCheckBox allContactsCheckBox;
+    AjaxCheckBox finishedExpCheckBox; //issue 342
     
     String gJobId = "";
     ProcessTrackingDetails gptd ;
@@ -311,7 +312,9 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 					return !dropDownHappening;
 					} */
 			};
+			
 			exTitle.setOutputMarkupId(true);
+			
 			if (dropDownHappening)				
 				exTitle.add(new AttributeModifier("style", "background-color:white;"));
 			else
@@ -340,7 +343,8 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 	        add  (caDD = buildSearchByCAPanel("CADropDown")); 	
 	        piDD.setOutputMarkupId(true);
 	        caDD.setOutputMarkupId(true);
-	        glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), true, assignedTo, false, inProgress, onHold, completed, inQueue, false,piDD.userNameField.getDefaultModelObjectAsString(),   caDD.userNameField.getDefaultModelObjectAsString());
+	        // issue 342
+	        glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), true, assignedTo, false, inProgress, onHold, completed, inQueue, false,piDD.userNameField.getDefaultModelObjectAsString(),   caDD.userNameField.getDefaultModelObjectAsString(), finishedExp);
 	        glPTDAllExp.addAll(glPTD);
 	        commentStringMap = produceCommentMap ();    
 	        
@@ -409,6 +413,11 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 	    		            	commentStringMap = produceCommentMapForExpAssay (gPtd.getExperiment().getExpID(), gPtd.getAssay().getAssayId());
 	    		             	didDelete = true; 
 	    		             	
+	    		             	// issue 342
+	    		              	glPTD =processTrackingService.grabNonFinishedProjects(finishedExp, glPTD, true);
+	    		            	glPTDAllExp = processTrackingService.grabNonFinishedProjects(finishedExp, glPTDAllExp, true);
+	    		            
+	    		             	
 	    				        target.add(progressTrackingAdminDetailPageForm);
 	    				        } 
 	    				    catch (Exception e) 
@@ -422,7 +431,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 				{
 				public void onUpdate(AjaxRequestTarget target)
 					{
-					glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue,false, piDD.userNameField.getDefaultModelObjectAsString(),   caDD.userNameField.getDefaultModelObjectAsString());
+					glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue,false, piDD.userNameField.getDefaultModelObjectAsString(),   caDD.userNameField.getDefaultModelObjectAsString(), finishedExp);
 					target.add(progressTrackingAdminDetailPage);
 					}
 				});
@@ -437,7 +446,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 				public void onUpdate(AjaxRequestTarget target)
 					{
 	  
-					glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false, piDD.userNameField.getDefaultModelObjectAsString(), caDD.userNameField.getDefaultModelObjectAsString());
+					glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false, piDD.userNameField.getDefaultModelObjectAsString(), caDD.userNameField.getDefaultModelObjectAsString(), finishedExp);
 					target.add(progressTrackingAdminDetailPage);
 					}
 				});
@@ -447,17 +456,30 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 	     	     
 	    	///////////////////////////////////////////////////
 	     	
+	     	// issue 342
+	    	add(finishedExpCheckBox = new AjaxCheckBox("finishedExp", new PropertyModel<Boolean>(this, "finishedExp"))
+			{
+	    	@Override
+			public boolean isEnabled()
+			    {
+				return completed;
+				}	
+			public void onUpdate(AjaxRequestTarget target)
+				{ 
+				glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false, piDD.userNameField.getDefaultModelObjectAsString(), caDD.userNameField.getDefaultModelObjectAsString(), finishedExp);
+				target.add(progressTrackingAdminDetailPage);
+				
+				}
+				});        
 	     	
 	    	add(inQueueCheckBox = new AjaxCheckBox("inQueue", new PropertyModel<Boolean>(this, "inQueue"))
 			{
 			public void onUpdate(AjaxRequestTarget target)
 				{ 
-				glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false, piDD.userNameField.getDefaultModelObjectAsString(), caDD.userNameField.getDefaultModelObjectAsString());
+				glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false, piDD.userNameField.getDefaultModelObjectAsString(), caDD.userNameField.getDefaultModelObjectAsString(), finishedExp);
 				target.add(progressTrackingAdminDetailPage);   
 				}
-			});        
-	     	
-	    	
+			});  
 	     
 	    	     
 	    	// issue 333
@@ -467,7 +489,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 					{ 
 					if (allPIs)
 						{
-						glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false);
+						glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false, null, null, finishedExp);
 						piDD.userNameField.clearInput();
 						piDD.userNameField.setModelObject(null);
 						piDD.feedback.setVisible(false);
@@ -487,7 +509,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 					{ 
 					if (allContacts)
 						{
-						glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false);
+						glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false, null, null, finishedExp);
 						caDD.userNameField.clearInput();
 						caDD.userNameField.setModelObject(null);
 						piDD.feedback.setVisible(false);
@@ -508,7 +530,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 				{
 				public void onUpdate(AjaxRequestTarget target)
 					{  
-					glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false, piDD.userNameField.getDefaultModelObjectAsString(),   caDD.userNameField.getDefaultModelObjectAsString());
+					glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false, piDD.userNameField.getDefaultModelObjectAsString(),   caDD.userNameField.getDefaultModelObjectAsString(), finishedExp);
 					target.add(progressTrackingAdminDetailPage);  
 					}
 				});
@@ -755,7 +777,10 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 		    			if (isStatus)
 		    			    lPTD.add(j++, glPTDAllExp.get(i));  
 		        		} 
-	            	             
+	            	         
+	            	lPTD =processTrackingService.grabNonFinishedProjects(finishedExp, lPTD, false);
+	            	glPTD = processTrackingService.grabNonFinishedProjects(finishedExp, glPTD, false);
+	            
 	            	
 	            	glPTDAllExp =  new ArrayList <ProcessTrackingDetails> ();   
 	            	lPTD = processTrackingService.addBlankLinksToPtdList (lPTD, false); 
@@ -768,7 +793,8 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 	            	
 	            	glPTDforComments = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), true, null, false, true, true, true, true, false);
 	            	commentStringMap = produceCommentMapForExpAssay (gptd.getExperiment().getExpID(), gptd.getAssay().getAssayId());
-	             	 
+	            	// issue 342
+	            //	glPTD = processTrackingService.grabNonFinishedProjects(finishedExp, glPTD);
 	            //	target.add(progressTrackingAdminDetailPage);
 	            	target.add(progressTrackingAdminDetailPageForm);
 	            	}
@@ -1050,6 +1076,8 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 							indexForDetail++;
 							}                
 						});	
+			       
+			        
 	    	        }   ////////////// /////// end of constructor ProgressTrackingAdminDetailPage    
 	         
 	           /// end of wf
@@ -1245,7 +1273,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 		    	    	// issue 290     
 		    	    	////don't always have completed flag    completed = false;
 		    	    	// issue 333
-		    	    	glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false, piDD.userNameField.getDefaultModelObjectAsString(),   caDD.userNameField.getDefaultModelObjectAsString()) ;
+		    	    	glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false, piDD.userNameField.getDefaultModelObjectAsString(),   caDD.userNameField.getDefaultModelObjectAsString(), finishedExp) ;
 		    	    	target.add(userNamesDD);      
 		    	    			        	    	
 		    	    	target.add(completedCheckBox);
@@ -1255,14 +1283,14 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 		    	    	target.add(progressTrackingAdminDetailPage);
 		    	    	break;   
 		    	    case "updateInProgress" :
-		    	    	glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, true, true, false, piDD.userNameField.getDefaultModelObjectAsString(),   caDD.userNameField.getDefaultModelObjectAsString());
+		    	    	glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, true, true, false, piDD.userNameField.getDefaultModelObjectAsString(),   caDD.userNameField.getDefaultModelObjectAsString(), finishedExp);
 		    	    	target.add(progressTrackingAdminDetailPage);
 		    	    	// issue 273
 		    	    case "updateExperiment" :            
 		    	    	assayDescID = null; // issue 290   
 		    	    	// issue 333
 		    	    	// issue 333
-				    	glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false,piDD.userNameField.getDefaultModelObjectAsString(),   caDD.userNameField.getDefaultModelObjectAsString());
+				    	glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false,piDD.userNameField.getDefaultModelObjectAsString(),   caDD.userNameField.getDefaultModelObjectAsString(), finishedExp);
 		    	    	// issue 273
 				    	// issue 292
 				    	// issue 333
@@ -1314,7 +1342,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 		    	    		target.add(assayDescDD);
 		    	    		}    
 						// issue 333 
-						glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false, piDD.userNameField.getDefaultModelObjectAsString(),   caDD.userNameField.getDefaultModelObjectAsString());
+						glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false, piDD.userNameField.getDefaultModelObjectAsString(),   caDD.userNameField.getDefaultModelObjectAsString(), finishedExp);
 						target.add(progressTrackingAdminDetailPage);
 						
 						break;	 
@@ -1372,6 +1400,10 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 		public void setInProgress (boolean e) { inProgress = e; }
 		public boolean getInQueue() { return inQueue; }
 		public void setInQueue (boolean e) { inQueue = e; }
+		//issue 342
+		public boolean getFinishedExp() { return finishedExp; }
+		public void setFinishedExp (boolean e) { finishedExp = e; }
+		
 		
 		// issue 333
 		public boolean getAllPIs () { return allPIs ; }
@@ -1434,7 +1466,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 					{
 					try   
 						{           
-						glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false  );
+						glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false  , null, null, finishedExp);
 						glPTD = processTrackingService.addBlankLinksToPtdList (glPTD, false); 
 				        dropDownHappening = false;
 				        exTitle.add(new AttributeModifier("style", "display:none;"));
@@ -1486,7 +1518,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 						// issue 333
 						//List<String> contactChoices  = clientService.allTrackingContacts(false);
 						List<String> contactChoices  = processTrackingService.allTrackingPIs();
-					    glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), true, assignedTo, false, inProgress, onHold, completed, inQueue, false);
+					    glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), true, assignedTo, false, inProgress, onHold, completed, inQueue, false, null, null, finishedExp);
 					    List <String>  listPIs = new ArrayList <String> ();
 						Map<String, String> map = new HashMap<String, String>();
 
@@ -1529,7 +1561,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 					{
 					try   
 						{
-						glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false);
+						glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false, null, null, finishedExp);
 						glPTD = processTrackingService.addBlankLinksToPtdList (glPTD, false); 
 				        dropDownHappening = false;
 				        exTitle.add(new AttributeModifier("style", "display:none;"));
@@ -1577,7 +1609,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 						// issue 333
 						//List<String> contactChoices  = clientService.allTrackingContacts(false);
 						List<String> contactChoices  = processTrackingService.allTrackingPIs();
-					    glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), true, assignedTo, false, inProgress, onHold, completed, inQueue, false);
+					    glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), true, assignedTo, false, inProgress, onHold, completed, inQueue, false, null, null, finishedExp);
 					    List <String>  listPIs = new ArrayList <String> ();
 						Map<String, String> map = new HashMap<String, String>();
 						
@@ -1719,5 +1751,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 			commentStringMap.put(expStr + assayStr, commentsForExpAssay);
 			return commentStringMap;      
 			}
+		 
+		 
 	}
 		}

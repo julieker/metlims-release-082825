@@ -149,6 +149,19 @@ public class ProcessTrackingService
 		return processTrackingDao.loadAllTasksAssigned(expId,assayDescId, allExpAssay, assignedTo, isCurrent, isInProgress, isOnHold, isCompleted, isInQueue, isGant, pInput, cInput);
 		} 
 	
+	// issue 342
+	public List<ProcessTrackingDetails> loadAllTasksAssigned(String expId, String assayDescId, boolean allExpAssay, String assignedTo, boolean isCurrent, boolean isInProgress, boolean isOnHold, boolean isCompleted, boolean isInQueue, boolean isGant, String pInput, String cInput, boolean finishedExps)
+		{
+		List<ProcessTrackingDetails> glPTD = processTrackingDao.loadAllTasksAssigned(expId,assayDescId, allExpAssay, assignedTo, isCurrent, isInProgress, isOnHold, isCompleted, isInQueue, isGant, pInput, cInput);
+		glPTD = grabNonFinishedProjects(finishedExps, glPTD);
+		return glPTD;
+		} 
+	
+	// issue 342
+	 public List<String> loadFinishedExperiments ()
+		{	
+		 return processTrackingDao.loadFinishedExperiments ();
+		}
 	
 	// issue 318
 	public Map <String, String> populateAssayShortHandMap()
@@ -529,6 +542,49 @@ public class ProcessTrackingService
 		return listContacts;
 		}
 	 
+	 // issue 342
+	 
+	 public List <ProcessTrackingDetails>  grabNonFinishedProjects(boolean finishedExp, List <ProcessTrackingDetails> glPTD)
+	 	{
+	 	return grabNonFinishedProjects(finishedExp,  glPTD, true);
+	 	}
+	 
+	 // issue 342
+	 public List <ProcessTrackingDetails>  grabNonFinishedProjects(boolean finishedExp, List <ProcessTrackingDetails> glPTD, boolean addBlanks)
+	 	{
+		 if (!finishedExp)
+			{
+			List <ProcessTrackingDetails>  tGlPTD = new ArrayList <ProcessTrackingDetails > ();
+			List <ProcessTrackingDetails>  tGlPTD2 = new ArrayList <ProcessTrackingDetails > ();
+			List <String>  tExpAssays = new ArrayList <String> ();
+			tExpAssays = loadFinishedExperiments();		
+			for (ProcessTrackingDetails lPtd: glPTD)
+				{
+			
+				if ( lPtd.getJobid().length() >= 7)
+					{
+					if (!tExpAssays.contains(lPtd.getExperiment().getExpID() + "->" + lPtd.getAssay().getAssayId()))
+					    {
+						tGlPTD.add(lPtd);
+						}
+					}
+				}
+			
+			glPTD.clear();
+			glPTD.addAll(tGlPTD);
+			           
+  	// issue 342
+			if (addBlanks)
+				glPTD = addBlankLinksToPtdList (glPTD, false); 
+			//glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false, piDD.userNameField.getDefaultModelObjectAsString(), caDD.userNameField.getDefaultModelObjectAsString());
+			
+			}
+		 return glPTD;
+	 	}
 	 
 	 
+	 
+	 
+	 
+	 //////////////////////////////////
     }

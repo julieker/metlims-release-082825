@@ -528,6 +528,19 @@ public class ProcessTrackingDAO extends BaseDAO
 		return defaultList;
 		}
 	 
+	 // issue 342
+	 public List<String> loadFinishedExperiments ()
+		{		 
+
+		List<String> finishedExpList =  getEntityManager().createNativeQuery("select distinct t1.exp_id || '->' || t1.assay_id  from " + 
+		     " tracking_tasks_details t1 where t1.status = 'Completed' " + 
+			 " and not exists (select t2.exp_id from tracking_tasks_details t2 where t2.status != 'Completed' and t1.exp_id = t2.exp_id " + 	
+			" and t1.assay_id = t2.assay_id)  " 	
+				).getResultList();
+					
+		return finishedExpList;
+		}
+	 
 	 // issue 210
 	 public List<Object []> loadTasksAssignedForUser(String email)
 		{
