@@ -1051,7 +1051,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 							// issue 290
 							assayIDLabel.add(AttributeModifier.replace("title",     procTracDetails.getAssay().getAssayName()    ));						
 							//listItem.add(new Label("taskdescription", new Model(procTracDetails.getProcessTracking().getTaskDesc())));
-							tdDescription.add(clabel20 =new Label("taskdescription", new Model(procTracDetails.getProcessTracking().getTaskDesc())));				
+							tdDescription.add(clabel20 =new Label("taskdescription", new Model(!edu.umich.brcf.shared.util.io.StringUtils.isEmptyOrNull(procTracDetails.getAlternateName()) ?  procTracDetails.getAlternateName()     :              procTracDetails.getProcessTracking().getTaskDesc())));				
 			                tdDateStarted.add(new Label("dateStarted", new Model( procTracDetails.convertToDateString( procTracDetails.getDateStarted() ))));
 			                tdDateCompleted.add(clabel7 = new Label("datecompleted", new Model( procTracDetails.convertToDateString( procTracDetails.getDateCompleted() ))));	
 							/////listItem.add(new Label("assignedto", new Model( procTracDetails.getAssignedTo().getFullName())));
@@ -1190,11 +1190,11 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 				gJobId = ptd.getJobid();
 				//////gPtd = processTrackingService.loadById(ptd.getJobid());
 				// mar2
-				target.prependJavaScript("if (confirm(' Are you sure you want to remove task:"  + gPtd.getProcessTracking().getTaskDesc() +  
+				target.prependJavaScript("if (confirm(' Are you sure you want to remove task:"  + ( StringUtils.isNullOrEmpty(gPtd.getAlternateName()) ?      gPtd.getProcessTracking().getTaskDesc() :  gPtd.getAlternateName()    ) +  
                      " ')) { " +  confirmBehavior.getCallbackScript() + " }"  );					
 				}
 			};
-		
+		    
 		return lnkbtn;    
 		} 
 	

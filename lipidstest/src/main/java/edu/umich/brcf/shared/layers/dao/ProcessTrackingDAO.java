@@ -48,11 +48,15 @@ public class ProcessTrackingDAO extends BaseDAO
 	
 	public String grabTaskIdFromDesc(String taskDesc)
 		{
+		// issue 344
+		if (taskDesc.indexOf("-B") >= 0 )
+			taskDesc = taskDesc.substring(0,taskDesc.indexOf("-B") );
+		
 		Query query = getEntityManager().createNativeQuery("select distinct cast(t.TASK_id as VARCHAR2(9)) "
 				+ " from tracking_tasks t where task_desc = ?1 order by 1").setParameter(1, taskDesc);
 		
 		return  query.getResultList().get(0).toString();
-		
+		    
 		}
 	
 	public String grabMinDateStarted(String wfID)
@@ -479,7 +483,7 @@ public class ProcessTrackingDAO extends BaseDAO
 		 
 		ptdListWF = new ArrayList <ProcessTrackingDetails> ();
 		ptdListWF.addAll(ptdListWFTemp);
-		return ptdListWF;
+		return ptdListWF;   
 		} 
 	
 	// issue 298
@@ -647,8 +651,9 @@ public class ProcessTrackingDAO extends BaseDAO
 	 
 	 public List<Object []> loadTasksAssignedForExp(String expid)
 		{
+		 // issue 344
 		List<Object []> defaultList =  getEntityManager().createNativeQuery(" select last_name || ',' || first_name uname, "
-				 + " task_desc,  " + 
+				 + " decode(t1.alternate_name,null,task_desc, t1.alternate_name),  " + 
 				 "  to_char(date_started, 'mm/dd/yyyy') date_started,  "  + 
 				 "  to_char(date_onhold, 'mm/dd/yyyy') date_onHold,  "  + 
 				 " status,  " + 
@@ -806,7 +811,7 @@ public class ProcessTrackingDAO extends BaseDAO
 		Query query = 	getEntityManager().createNativeQuery("select detail_order from tracking_tasks_details  where wf_id = ?1 and exp_id = ?2 " + " and assay_id = ?3 " + " and detail_order =?5 and status = 'In progress'  order by 1 " ).setParameter(1, wfID).setParameter(2, expID).setParameter(3, assayId).setParameter(5, trackingorder + 1);	
 		if (query.getResultList().size() == 0)  
 			{
-			movedownInProcess = false;
+			movedownInProcess = false;   
 			}
 		else
 			{
@@ -868,4 +873,24 @@ public class ProcessTrackingDAO extends BaseDAO
 		initializeTheKids(vPTD, new String[] { "processTracking", "assignedTo", "experiment", "assay"});
 		initializeTheKids(vPTD.getExperiment(), new String[] { "project"});		 
 	 	}
+	 
+	 // issue 344
+	 public List <String>  numBatchFactors (String expID, String assayID)
+		{
+		Query query;
+		query = getEntityManager().createNativeQuery ("select distinct factor_name || ':' ||  value from factor_levels t1, experiment_setup t2, experimental_factors t3 , sample t4 , sample_assays t5 where t1.level_id = t2.level_id " + 
+		" and t2.sample_id = t4.sample_id " + 
+		" and t4.exp_id = t3.experiment_id " + 
+		" and factor_name like 'Batch%'  " + 
+		" and exp_id = ?1  " + 
+		" and t4.sample_id = t5.sample_id " + 
+		" and t3.factor_id = t1.factor_id " + 
+		 " and t5.assay_id = ?2 "    
+		).setParameter (1, expID).setParameter (2, assayID);
+		List <String> batchList = query.getResultList();
+		return batchList;
+		}
+	 
+	 
+	 
 	}

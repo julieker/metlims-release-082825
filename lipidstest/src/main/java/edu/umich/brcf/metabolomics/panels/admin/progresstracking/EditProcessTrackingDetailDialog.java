@@ -147,6 +147,7 @@ public class EditProcessTrackingDetailDialog extends AbstractFormDialog
 	//private Date date;
 	IModel<Date> model;
 	IModel<Date> modelDate;
+	Label lbatchLabel;
 	public EditProcessTrackingDetailDialog(String id, String title) 
 		{	
 		super(id, title,  true);
@@ -255,13 +256,15 @@ public class EditProcessTrackingDetailDialog extends AbstractFormDialog
 					{    
 					
 					};
+			
+			add(lbatchLabel = new Label("lbatch", !StringUtils.isNullOrEmpty(processTrackingDetailsDTO.getAlternateName()) ?  processTrackingDetailsDTO.getAlternateName().substring(processTrackingDetailsDTO.getAlternateName().indexOf("-B")) : "" ));
 			statusDD.setOutputMarkupId(true);   
 			add (statusDD);
 			statusDD.add(buildStandardFormComponentUpdateBehavior("change", "updateStatus"));
 			/////////////////////////////////
 			daysExpectedDD = new DropDownChoice("daysExpected",  Arrays.asList(new String[] { "1","2","3","4","5","6","7"
             })) // issue 199
-
+   
 				{
 				
 				};
@@ -669,7 +672,8 @@ public class EditProcessTrackingDetailDialog extends AbstractFormDialog
 							processTrackingDetailsDTO.setDateStarted(processTrackingDetailsDTO.getDateCompleted());							
 						 if (     ! StringUtils.isNullOrEmpty(processTrackingDetailsDTO.getDateOnHold()) &&   processTrackingDetailsDTO.getStatus().equals("On hold")  &&  lCalOnHold != null && lCalStartDate.compareTo(lCalOnHold) > 0 && lCalOnHold.compareTo(lMaxOnHoldDate)  >= 0 )
 							processTrackingDetailsDTO.setDateStarted(processTrackingDetailsDTO.getDateOnHold());
-						processTrackingDetailsDTO.setTaskDesc(lprocessTrackingDetailsDTO.getTaskDesc());
+						//processTrackingDetailsDTO.setTaskDesc(lprocessTrackingDetailsDTO.getTaskDesc());
+						 processTrackingDetailsDTO.setTaskDesc(StringUtils.isNullOrEmpty(lprocessTrackingDetailsDTO.getAlternateName()) ? lprocessTrackingDetailsDTO.getTaskDesc() : lprocessTrackingDetailsDTO.getAlternateName());
 						/// issue 287    
 						if (originalOnHoldDate != null && processTrackingDetailsDTO.getStatus().equals("In progress") && !StringUtils.isNullOrEmpty(processTrackingDetailsDTO.getDateOnHold())
 								 && StringUtils.isNullOrEmpty(processTrackingDetailsDTO.getDateCompleted() ) )
@@ -680,7 +684,7 @@ public class EditProcessTrackingDetailDialog extends AbstractFormDialog
 							}
 						ProcessTrackingDetails ptd = processTrackingService.save(processTrackingDetailsDTO, userAssignedTo, null, null);				
 						
-						gPtd = ptd;           
+						gPtd = ptd;                   
 						String lStatus = ptd.getStatus();
 						int diffDaysExp = Integer.parseInt(ptd.getDaysExpected())- Integer.parseInt(originalDaysExpStr);
 						
@@ -887,7 +891,9 @@ public class EditProcessTrackingDetailDialog extends AbstractFormDialog
 		public void setValuesForEdit (ProcessTrackingDetails  ptd)
 			{
 			processTrackingDetailsDTO.setComments(ptd.getComments());
-			processTrackingDetailsDTO.setTaskDesc(ptd.getProcessTracking().getTaskDesc());
+			// issue 344
+			processTrackingDetailsDTO.setTaskDesc(   ptd.getProcessTracking().getTaskDesc());
+			processTrackingDetailsDTO.setAlternateName(   ptd.getAlternateName());
 			processTrackingDetailsDTO.setAssignedTo(ptd.getAssignedTo().getFullNameByLast());
 			processTrackingDetailsDTO.setStatus(ptd.getStatus());
 			processTrackingDetailsDTO.setDaysExpected(ptd.getDaysExpected());

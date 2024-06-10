@@ -98,7 +98,7 @@ public class EditProcessTrackingDetail extends WebPage
 	ProcessTrackingDetailsDTO processTrackingDetailsDTO = new ProcessTrackingDetailsDTO();
 	Button saveChangesButton;
 	EditProcessTrackingDetailForm editProcessTrackingDetailForm;
-	
+	Label lbatchLabel;
 	public ProcessTrackingDetailsDTO getProcessTrackingDetailsDTO() { return processTrackingDetailsDTO; }
 	public void setProcessTrackingDetailsDTO(ProcessTrackingDetailsDTO processTrackingDetailsDTO)  { this.processTrackingDetailsDTO = processTrackingDetailsDTO; }
 		
@@ -177,6 +177,12 @@ public class EditProcessTrackingDetail extends WebPage
 		    	};			
 			taskDescDD.setOutputMarkupId(true);	
 		    add(taskDescDD);
+		    // issue 344
+		    
+		    
+			add(lbatchLabel = new Label("lbatch", !StringUtils.isNullOrEmpty(processTrackingDetailsDTO.getAlternateName()) ?  processTrackingDetailsDTO.getAlternateName().substring(processTrackingDetailsDTO.getAlternateName().indexOf("-B")) : "" ));
+		    
+		    
 		    taskDescDD.setRequired(true);
 			textAreaNotes = new TextArea("comments");
 			//textAreaNotes.setRequired(true);			
@@ -190,7 +196,7 @@ public class EditProcessTrackingDetail extends WebPage
 				@Override
 				protected void onUpdate(AjaxRequestTarget target)  
 			        { 
-			        }
+			        }               
 				};		
 				dateFld.setDefaultStringFormat(ProcessTracking.ProcessTracking_DATE_FORMAT);
 				add(dateFld);
@@ -580,6 +586,7 @@ public class EditProcessTrackingDetail extends WebPage
 			processTrackingDetailsDTO.setDetailOrder(ptd.getDetailOrder());
 			processTrackingDetailsDTO.setDateOnHold(ptd.convertToDateString(ptd.getDateOnHold()));
 			//processTrackingDetailsDTO.setDetailOrder(ptd.getDetailOrder());
+			lbatchLabel.setDefaultModelObject( !StringUtils.isNullOrEmpty(ptd.getAlternateName()) ?  ptd.getAlternateName().substring(ptd.getAlternateName().indexOf("-B")) : "" ); 
 			}
 		
 		}////// END FORM

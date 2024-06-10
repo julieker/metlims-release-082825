@@ -48,11 +48,18 @@ public class ProcessTrackingDetails implements Serializable
 	@JoinColumn(name = "EXP_ID", nullable = true, columnDefinition = "CHAR(6)")
 	private Experiment experiment;
 	
-	
+	// issue 344
 	public static ProcessTrackingDetails instance( String jobid, ProcessTracking processTracking, Calendar dateStarted, Calendar dateCompleted, String comments,  User assignedTo,  Experiment experiment, Workflow workflow, String status, Assay assay, String daysExpected, Integer detailOrder , Calendar dateOnHold) 
 		{
 		//System.out.println("here is days expected:" + daysExpected);
-		return new ProcessTrackingDetails(jobid,  processTracking,  dateStarted,  dateCompleted,  comments,  assignedTo, experiment, workflow, status, assay, daysExpected, detailOrder, dateOnHold);
+		return instance(jobid,  processTracking,  dateStarted,  dateCompleted,  comments,  assignedTo, experiment, workflow, status, assay, daysExpected, detailOrder, dateOnHold, null);
+		}
+	
+	
+	public static ProcessTrackingDetails instance( String jobid, ProcessTracking processTracking, Calendar dateStarted, Calendar dateCompleted, String comments,  User assignedTo,  Experiment experiment, Workflow workflow, String status, Assay assay, String daysExpected, Integer detailOrder , Calendar dateOnHold, String alternateName) 
+		{
+		//System.out.println("here is days expected:" + daysExpected);
+		return new ProcessTrackingDetails(jobid,  processTracking,  dateStarted,  dateCompleted,  comments,  assignedTo, experiment, workflow, status, assay, daysExpected, detailOrder, dateOnHold, alternateName);
 		}
 
 	@Id()
@@ -78,6 +85,11 @@ public class ProcessTrackingDetails implements Serializable
 	@Column(name = "DATE_COMPLETED", nullable = true)
 	private Calendar dateCompleted ;
 	
+	// issue 344
+	@Basic()
+	@Column(name = "ALTERNATE_NAME", nullable = true,  columnDefinition = "VARCHAR2(300)")
+	private String alternateName ;
+	
 	@Basic()
 	@Column(name = "STATUS", nullable = true, columnDefinition = "VARCHAR2(50)")
 	private String status;
@@ -87,7 +99,7 @@ public class ProcessTrackingDetails implements Serializable
 	@Column(name = "DATE_ONHOLD", nullable = true)
 	private Calendar dateOnHold ;
 	
-	
+	          
 	
 	@Basic()
 	@Column(name = "DAYS_EXPECTED", nullable = true, columnDefinition = "VARCHAR2(5)")
@@ -123,6 +135,13 @@ public class ProcessTrackingDetails implements Serializable
 	
 	public ProcessTrackingDetails(String jobid, ProcessTracking processTracking, Calendar dateStarted, Calendar dateCompleted, String comments,  User assignedTo,  Experiment experiment, Workflow workflow, String status, Assay assay, String daysExpected, Integer detailOrder, Calendar dateOnHold)
 		{
+	    this (jobid, processTracking, dateStarted, dateCompleted, comments, assignedTo, experiment,workflow, status,  assay,  daysExpected,  detailOrder, dateOnHold,null);
+	
+ //issue 196
+		}
+	
+	public ProcessTrackingDetails(String jobid, ProcessTracking processTracking, Calendar dateStarted, Calendar dateCompleted, String comments,  User assignedTo,  Experiment experiment, Workflow workflow, String status, Assay assay, String daysExpected, Integer detailOrder, Calendar dateOnHold, String alternateName)
+		{
 		this.jobid = jobid;
 		this.processTracking = processTracking;
 		this.dateStarted = dateStarted;
@@ -136,6 +155,7 @@ public class ProcessTrackingDetails implements Serializable
 		this.daysExpected = daysExpected;
 		this.detailOrder = detailOrder;
 		this.dateOnHold = dateOnHold;
+		this.alternateName = alternateName;
 		
 	 //issue 196
 		}
@@ -271,6 +291,19 @@ public class ProcessTrackingDetails implements Serializable
 		{
 		this.status = status;
 		}
+	
+	
+	public String getAlternateName()
+		{
+		return alternateName;
+		}
+
+	public void setAlternateName(String alternateName)
+		{
+		this.alternateName = alternateName;
+		}
+
+
 	
 	public String getDaysExpected()
 		{

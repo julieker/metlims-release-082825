@@ -812,7 +812,7 @@ str = str + "      <div class=\"chart-row chart-lines\">" +
     	str = str +    		
     				"<div>" + 
         			"  <a style=\"text-decoration:none;\" wicket:id= \"gchart" + Integer.toString(indexLink) + "\"   href=\"#\" > <div class=\"chart-row\">" +
-        			"        <div style=\"text-decoration:none;font-size: 15px;font-weight: bold;color:black; \"  class=\"chart-row-item-big\">" + (index + 1) + ". " + ptd.getProcessTracking().getTaskDesc().replace("<","&lt").replace(">", "&gt") + "\n" + "<br>"  + "Assigned To:" +  ptd.getAssignedTo().getFullName() +  "</div>" ;		
+        			"        <div style=\"text-decoration:none;font-size: 15px;font-weight: bold;color:black; \"  class=\"chart-row-item-big\">" + (index + 1) + ". " +   (StringUtils.isNullOrEmpty(ptd.getAlternateName())    ?    ptd.getProcessTracking().getTaskDesc() : ptd.getAlternateName() ).replace("<","&lt").replace(">", "&gt") + "\n" + "<br>"  + "Assigned To:" +  ptd.getAssignedTo().getFullName() +  "</div>" ;		
     				
     		String truncComment = StringUtils.isNullOrEmpty(nList.get(indexLink).getComments()) ? " " : (StringUtils.isNullOrEmpty(nList.get(indexLink).getComments()) ||  nList.get(indexLink).getComments().length() <= 50 ? nList.get(indexLink).getComments().replace("<", "&lt").replace(">", "&gt").replace("\"", "&quot") : nList.get(indexLink).getComments().substring(0, 50).replace("<", "&lt").replace(">", "&gt").replace("\"", "&quot"));
     		if (StringUtils.isNullOrEmpty(truncComment))
@@ -1514,7 +1514,7 @@ public class GantChartForm extends Form
 		                 
 										
 										gantChartForm.editProcessTrackingDetailDialog.setProcessTrackingDetailsDTO(ProcessTrackingDetailsDTO.instance(nList.get(i)));     
-								        gantChartForm.editProcessTrackingDetailDialog.taskDescDD.setDefaultModelObject(nList.get(i).getProcessTracking().getTaskDesc());
+								        gantChartForm.editProcessTrackingDetailDialog.taskDescDD.setDefaultModelObject(  StringUtils.isNullOrEmpty(nList.get(i).getAlternateName())    ?    nList.get(i).getProcessTracking().getTaskDesc() : nList.get(i).getAlternateName() );
 								       // gantChartForm.editProcessTrackingDetailDialog.dateFld.setDefaultModelObject(gantChartForm.editProcessTrackingDetailDialog.processTrackingDetailsDTO.getDateCompleted());
 								        gantChartForm.editProcessTrackingDetailDialog.dateFldStarted.setDefaultModelObject(gantChartForm.editProcessTrackingDetailDialog.processTrackingDetailsDTO.getDateStarted());
 								        
@@ -1527,6 +1527,10 @@ public class GantChartForm extends Form
 								        gantChartForm.editProcessTrackingDetailDialog.setProcessTrackingDetailsDTO(ProcessTrackingDetailsDTO.instance(nList.get(i)));   
 								          
 								        target.add(gantChartForm.editProcessTrackingDetailDialog);
+								        // issue 344
+								        gantChartForm.editProcessTrackingDetailDialog.processTrackingDetailsDTO.setAlternateName(nList.get(i).getAlternateName());
+								        gantChartForm.editProcessTrackingDetailDialog.processTrackingDetailsDTO.setTaskDesc(nList.get(i).getProcessTracking().getTaskDesc());
+								        
 								        gantChartForm.editProcessTrackingDetailDialog.processTrackingDetailsDTO.setAssignedTo(nList.get(i).getAssignedTo().getFullNameByLast()); 
 								        gantChartForm.editProcessTrackingDetailDialog.processTrackingDetailsDTO.setStatus(nList.get(i).getStatus()); 
 								        gantChartForm.editProcessTrackingDetailDialog.processTrackingDetailsDTO.setDaysExpected(nList.get(i).getDaysExpected()); 
@@ -1542,15 +1546,15 @@ public class GantChartForm extends Form
 										else 
 											gdateCompletedString = "";   
 								       
-								        
-								        
+										gantChartForm.editProcessTrackingDetailDialog.taskDescDD.setDefaultModelObject(nList.get(i).getProcessTracking().getTaskDesc());
+										gantChartForm.editProcessTrackingDetailDialog.lbatchLabel.setDefaultModelObject(StringUtils.isNullOrEmpty(nList.get(i).getAlternateName())? "" : nList.get(i).getAlternateName().substring( nList.get(i).getAlternateName().indexOf("-B")    )   );
 								        gantChartForm.editProcessTrackingDetailDialog.open(target);	               
 								}
 								catch (Exception e)
 								{
-									System.out.println("in exception");
+									System.out.println("in exception");   
 									e.printStackTrace();             
-								}
+								}   
 						}
 					catch (Exception e) { e.printStackTrace(); }  
 					}

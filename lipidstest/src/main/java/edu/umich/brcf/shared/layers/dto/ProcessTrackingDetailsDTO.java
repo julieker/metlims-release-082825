@@ -77,6 +77,9 @@ public class ProcessTrackingDetailsDTO implements Serializable
     private Integer detailOrder;
     private Date dateOnHoldDP;
     private Date dateCompletedDP;
+    // issue 344
+    private String alternateName;
+    
     
     // issue 123
     Map<String, List<String>> mixtureAliquotMap = new HashMap<String, List<String>>(); 
@@ -91,6 +94,18 @@ public class ProcessTrackingDetailsDTO implements Serializable
 		this.assignedTo = assignedTo;	
 		this.comments = comments;
 		} 
+	
+	public String getAlternateName()
+		{
+		return this.alternateName;
+		}
+
+	//issue 196
+	public void setAlternateName(String alternateName)
+		{
+		this.alternateName= alternateName;
+		}
+	
 	
 	public String getTaskDesc()
 		{
