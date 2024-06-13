@@ -49,9 +49,7 @@ public class ProcessTrackingDAO extends BaseDAO
 	public String grabTaskIdFromDesc(String taskDesc)
 		{
 		// issue 344
-		if (taskDesc.indexOf("-B") >= 0 )
-			taskDesc = taskDesc.substring(0,taskDesc.indexOf("-B") );
-		
+
 		Query query = getEntityManager().createNativeQuery("select distinct cast(t.TASK_id as VARCHAR2(9)) "
 				+ " from tracking_tasks t where task_desc = ?1 order by 1").setParameter(1, taskDesc);
 		

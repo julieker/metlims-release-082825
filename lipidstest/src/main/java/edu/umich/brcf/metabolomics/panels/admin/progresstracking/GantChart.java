@@ -1511,7 +1511,7 @@ public class GantChartForm extends Form
 										         (nList.get(i).getExperiment().getExpID(), nList.get(i).getAssay().getAssayId(),  nList.get(i).getDetailOrder()));  
 										gantChartForm.editProcessTrackingDetailDialog.maxOnHoldDate = (processTrackingService.grabMaxOnHoldDate 
 												(nList.get(i).getExperiment().getExpID(),  nList.get(i).getAssay().getAssayId(), nList.get(i).getDetailOrder()));  
-		                 
+		                                 
 										
 										gantChartForm.editProcessTrackingDetailDialog.setProcessTrackingDetailsDTO(ProcessTrackingDetailsDTO.instance(nList.get(i)));     
 								        gantChartForm.editProcessTrackingDetailDialog.taskDescDD.setDefaultModelObject(  StringUtils.isNullOrEmpty(nList.get(i).getAlternateName())    ?    nList.get(i).getProcessTracking().getTaskDesc() : nList.get(i).getAlternateName() );

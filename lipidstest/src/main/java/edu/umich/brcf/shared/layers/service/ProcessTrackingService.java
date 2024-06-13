@@ -277,6 +277,7 @@ public class ProcessTrackingService
 		List <String> listOfTasks = new ArrayList <String> ();
 		listOfTasks.addAll(processTrackingDao.allTaskDesc());
 		Map<String, String> mapAssayBatch = new HashMap<String, String> ();
+		Map<String, String> mapIsBatch = new HashMap<String, String> ();
 		try
 		    {
             
@@ -293,17 +294,41 @@ public class ProcessTrackingService
 			// issue 344
 			for (ProcessTrackingDetailsDTO dto : arrayDTO)
 				{
+			     mapAssay.put(dto.getAssayID(), "0");	   	     
+				}      
+			
+			for (ProcessTrackingDetailsDTO dto : arrayDTO)
+				{
+				mapExperiment.put(dto.getExpID(), "0");		     
+				} 
+			
+			for (Map.Entry<String, String> entexp : mapExperiment.entrySet()) 
+	    		{
+				for (Map.Entry<String, String> entry : mapAssay.entrySet()) 
+			    	{
+					batchFactors =  numBatchFactors(entexp.getKey(), entry.getKey());				   
+			    	if (batchFactors.size() > 0)
+			    		mapIsBatch.put(entry.getKey(), "1");
+			    	}
+	    		}
+			// issue 344
+			for (ProcessTrackingDetailsDTO dto : arrayDTO)
+				{
+				if (mapIsBatch.size() == 0)
+					break;
 				if ( ( dto.getWfID().contains("Untargeted") ||  dto.getWfID().contains("Central Carbon") )  && dto.getWfID().contains(">100")    &&  ( dto.getTaskDesc().toLowerCase().contains("samples reconned") 
 						    ||   dto.getTaskDesc().toLowerCase().contains("instrument runs") ||  dto.getTaskDesc().contains("Unnamed data analysis")   ||  (dto.getTaskDesc().contains("Named data analysis")  && !dto.getTaskDesc().contains("CompoundMatch")     ) ))
 				
 					{    
+					// issue 344
 					mapDTO.put(dto.getTaskDesc() + dto.getAssayID() , dto);
-					dtoKeyList.add (dto.getTaskDesc() + dto.getAssayID());
+					if (!dtoKeyList.contains(dto.getTaskDesc() + dto.getAssayID()))
+						dtoKeyList.add (dto.getTaskDesc() + dto.getAssayID());
 					mapAssayBatch.put(dto.getExpID() + dto.getAssayID(), "0");
 					}
-				
+				     
 				if ( ( dto.getWfID().contains("Untargeted") ||  dto.getWfID().contains("Central Carbon") )  && dto.getWfID().contains(">100")    &&  ( dto.getTaskDesc().toLowerCase().contains("samples reconned") || dto.getTaskDesc().contains("First Batch")
-					    ||   dto.getTaskDesc().toLowerCase().contains("instrument runs") ||  dto.getTaskDesc().contains("Unnamed data analysis")   ||  (dto.getTaskDesc().contains("Named data analysis")  && !dto.getTaskDesc().contains("CompoundMatch")     ) ))
+					    ||   dto.getTaskDesc().toLowerCase().contains("instrument runs") ||  dto.getTaskDesc().contains("Unnamed data analysis") || dto.getTaskDesc().contains("Every Batch")  ||  (dto.getTaskDesc().contains("Named data analysis")  && !dto.getTaskDesc().contains("CompoundMatch")     ) ))
 				    {
 					//dto.setTaskDesc(dto.getTaskDesc() + "-B1");
 					// issue 344
@@ -314,29 +339,17 @@ public class ProcessTrackingService
 						processTrackingDao.createTask(pt);   
 						}
 				    }   
-				
+				         
 				
 				}    
 	
-		
-			// issue 344
-			for (ProcessTrackingDetailsDTO dto : arrayDTO)
-				{
-			     mapAssay.put(dto.getAssayID(), "0");	   	     
-				}      
-			
-			for (ProcessTrackingDetailsDTO dto : arrayDTO)
-				{
-				mapExperiment.put(dto.getExpID(), "0");		     
-				}   
-			
 			int indexx = 0;
 			int vDetailOrder = 0;
 			String strJobNumber = "";
 			String jobDescAndAssayID = "";
 			int theGoldenDetailOrder = 0;
 			
-			    
+			   
 			///////////////////////////////////////////////////////////////////////////////
 		
 			//if (!modifyDefault)  
@@ -344,12 +357,16 @@ public class ProcessTrackingService
 			// issue 344
 				for (Map.Entry<String, String> entexp : mapExperiment.entrySet()) 
 			    	{
+					if (mapIsBatch.size() == 0)
+						break;
 					for (Map.Entry<String, String> entry : mapAssay.entrySet()) 
 					    {
 						if (mapAssayBatch.get(entexp.getKey() + entry.getKey()) == null)
 							continue;
 						batchFactors =  numBatchFactors(entexp.getKey(), entry.getKey());				   
 						numberRepeatableFactors=0;
+						Calendar firstBatchCalendar = Calendar.getInstance();
+						String firstBatchDatestr = "";
 						  for (String ldto : dtoKeyList ) 
 						  	    {      
 							    if (!ldto.contains(entry.getKey()))
@@ -364,7 +381,11 @@ public class ProcessTrackingService
 					    for (ProcessTrackingDetailsDTO dto : arrayDTO)
 					    	{
 					    	if ( (dto.getTaskDesc() + dto.getAssayID()).equals(jobDescAndAssayID))    
-					    		break;       
+					    		{
+					    		firstBatchDatestr = dto.getDateStarted();
+					    		firstBatchCalendar.setTime(new Date(firstBatchDatestr));
+					    		break; 
+					    		}
 					    	indexx++;     
 					    	} 
 					    theGoldenDetailOrder = arrayDTO.get(indexx).getDetailOrder();
@@ -377,21 +398,58 @@ public class ProcessTrackingService
 					    	if (arrayDTO.get(i).getAssayID().equals(entry.getKey()))
 					    	    {
 					 
-					    	    if (arrayDTO.get(i).getTaskDesc().contains("First Batch"))
+					    	    if (arrayDTO.get(i).getTaskDesc().contains("First Batch") || arrayDTO.get(i).getTaskDesc().contains("Every Batch"))
 					    	    	{
 					    	    	arrayDTO.get(i).setDetailOrder(theGoldenDetailOrder);
+					    	    	
+					    	    	firstBatchCalendar.add(Calendar.DAY_OF_MONTH,  1);
+					    	    	SimpleDateFormat sdf = new SimpleDateFormat("MM/dd/yyyy");
+					    	    	arrayDTO.get(i).setDateStarted(sdf.format(firstBatchCalendar.getTime()));
 					    	    	theGoldenDetailOrder ++ ;
 					    	    	numFirstBatch++;
 					    	    	}
+					    	    if (arrayDTO.get(i).getTaskDesc().contains("Every Batch"))
+					    	        {
+					    	    	dtoKeyList.add (arrayDTO.get(i).getTaskDesc() + arrayDTO.get(i).getAssayID());
+					    	    	mapDTO.put(arrayDTO.get(i).getTaskDesc() + arrayDTO.get(i).getAssayID() , arrayDTO.get(i));
+					    	    	numberRepeatableFactors++;
+					    	        }
 					    	    }   
 				
-					    	}       
-					             
+					    	}             
+			   		    System.out.println("here is the goldendetailorder:" + theGoldenDetailOrder);
+					    // issue 344 Every Batch
+			   		    
+					    /********************** for (int i = indexx + 1;  i<arrayDTO.size() ; i++)
+					    	{  
+					    	if (arrayDTO.get(i).getAssayID().equals(entry.getKey()))
+					    	    {
+					 
+					    	    if (arrayDTO.get(i).getTaskDesc().contains("Every Batch"))
+					    	    	{
+					    	    	System.out.println("here is arraydtoeverybatch original detail order:" + arrayDTO.get(i).getDetailOrder());
+					    	    	arrayDTO.get(i).setDetailOrder(theGoldenDetailOrder);
+					    	    	System.out.println("here is arraydtoeverybatch after detail order:" + arrayDTO.get(i).getDetailOrder());
+					    	    	theGoldenDetailOrder ++ ;
+					    	    	
+					    	    	// issue 144 insert everybatch 
+					    	    	
+					    	    	dtoKeyList.add (arrayDTO.get(i).getTaskDesc() + arrayDTO.get(i).getAssayID());
+					    	    	mapDTO.put(arrayDTO.get(i).getTaskDesc() + arrayDTO.get(i).getAssayID() , arrayDTO.get(i));
+					    	    	numFirstBatch++;
+					    	    	// issue 344 make sure number of repeatable factors is increased with Every Batch
+					    	    	numberRepeatableFactors++;
+					    	    	}      
+					    	    }   
+				   
+					    	} ***********************************/
+					    
+					                    
 					    for (int i = indexx + 1;  i<arrayDTO.size() ; i++)
 				    		{  
 					    	if (arrayDTO.get(i).getAssayID().equals(entry.getKey()))
 					    	    {
-					    		if (arrayDTO.get(i).getTaskDesc().contains("First Batch"))
+					    		if (arrayDTO.get(i).getTaskDesc().contains("First Batch") || arrayDTO.get(i).getTaskDesc().contains("Every Batch"))
 					    			{
 					    			numFirstBatch = 0;
 					    			continue;
@@ -400,7 +458,7 @@ public class ProcessTrackingService
 					    	    }   
 			
 				    		} 
-					          
+					                 
 						 int lidx = 0;
 					    //// insert stuff in 
 						 batchFactors =  numBatchFactors(entexp.getKey(), entry.getKey());
@@ -412,6 +470,7 @@ public class ProcessTrackingService
 						 Calendar thestartDateCalender = Calendar.getInstance();
 						 Calendar afterBatchStartDateCalendar = Calendar.getInstance();
 						 int afterBatchDetailOrder = 0;
+						
 					for (int i = 0; i< (batchFactors.size() -1)  ; i++)
 						  	{	
 						     batchInt++;   
@@ -423,8 +482,8 @@ public class ProcessTrackingService
 							    idxStartDate ++;		
 								ProcessTrackingDetailsDTO theonePDTO = new ProcessTrackingDetailsDTO();								
 								/////////////////////////////////////////////////////////			
-								
-								if (idxStartDate==1)
+								    
+							/*	if (idxStartDate==1)
 									{
 									
 									newStartDate= mapDTO.get(lildtostring).getDateStarted();
@@ -434,9 +493,12 @@ public class ProcessTrackingService
 								else 
 									{
 									thestartDateCalender.add(Calendar.DAY_OF_MONTH,  1);
-									}    
+									}     
+								*/
+								      
+								firstBatchCalendar.add(Calendar.DAY_OF_MONTH,  1);
 								SimpleDateFormat sdf = new SimpleDateFormat("MM/dd/yyyy");
-								theonePDTO.setDateStarted(sdf.format(thestartDateCalender.getTime()));
+								theonePDTO.setDateStarted(sdf.format(firstBatchCalendar.getTime()));
 								
 								////////////////////////////////////////////////////////
 								theonePDTO.setAssayID(mapDTO.get(lildtostring).getAssayID());
@@ -462,6 +524,8 @@ public class ProcessTrackingService
 								theonePDTO.setAlternateName(theonePDTO.getTaskDesc() + "-B" + batchInt);
 								afterBatchDetailOrder = theonePDTO.getDetailOrder();
 								afterBatchStartDateCalendar.setTime(new Date(theonePDTO.getDateStarted())); 
+							
+								
 								arrayDTO.add(theonePDTO);
 								theGoldenDetailOrder++;
 								    
@@ -488,9 +552,7 @@ public class ProcessTrackingService
 			    	}	          
 				//}
 			///////////////////////////////////////////////////////////////////////////////
-			
-			  
-			  
+		
 			 
 			// issue 344   
 			
@@ -581,7 +643,7 @@ public class ProcessTrackingService
 		try
 			{	
 			// issue 344
-			if (StringUtils.isEmptyOrNull(dtoDetails.getAlternateName()) || dtoDetails.getAlternateName().contains("-B1"))   
+			if (StringUtils.isEmptyOrNull(dtoDetails.getAlternateName()) || ( dtoDetails.getAlternateName().length()>3 &&   dtoDetails.getAlternateName().substring(dtoDetails.getAlternateName().length()-3).equals("-B1")))   
 				processTrackingDao.createDefaultTrackingTasks (dtt)	;	   			
 			}
 		catch (Exception e)
@@ -603,6 +665,7 @@ public class ProcessTrackingService
 		int bloop = 0;
 		try
 			{
+			
 			String taskid = processTrackingDao.grabTaskIdFromDesc(dto.getTaskDesc());
 			
 			ProcessTracking pt = processTrackingDao.loadByPTbyTaskID(taskid);             
