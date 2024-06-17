@@ -544,10 +544,11 @@ public class ProcessTrackingDAO extends BaseDAO
 		}
 	 
 	 // issue 210
+	 // issue 344
 	 public List<Object []> loadTasksAssignedForUser(String email)
 		{
 		List<Object []> defaultList =  getEntityManager().createNativeQuery(" select last_name || ',' || first_name uname, "
-				 + " task_desc,  " + 
+				 + " nvl(t1.alternate_name, task_desc),  " + 
 				 "  to_char(date_started, 'mm/dd/yyyy') date_started,  "  + 
 				 "  to_char(date_onhold, 'mm/dd/yyyy') date_onHold,  "  + 
 				 " status,  " + 
@@ -563,11 +564,12 @@ public class ProcessTrackingDAO extends BaseDAO
 		}
 	 
 	 // issue 269
+	 // issue 344 make sure batch comes out on task description 
 	 ////////////
 	 public List<Object []> loadTasksAssignedForUserExpAssay(String email, String expId, String assayId)
 		{
 		List<Object []> defaultList =  getEntityManager().createNativeQuery(" select last_name || ',' || first_name uname, "
-				 + " task_desc,  " + 
+				 + " nvl(t1.alternate_name, task_desc),  " + 
 				 "  to_char(date_started, 'mm/dd/yyyy') date_started,  "  + 
 				 "  to_char(date_onhold, 'mm/dd/yyyy') date_onHold,  "  + 
 				 " status,  " + 
@@ -596,10 +598,11 @@ public class ProcessTrackingDAO extends BaseDAO
 	 
 	 
 	 // issue 269
+	 // issue 344 do -B for current step as well...
 	 public List<Object []> loadTasksAssignedForExpAssay(String expId, String assayId)
 		{
 		List<Object []> defaultList =  getEntityManager().createNativeQuery(" select "
-				 + " task_desc,  " + 
+				 + " nvl(t1.alternate_name, task_desc) ,  " + 
 				 "  to_char(date_started, 'mm/dd/yyyy') date_started,  "  + 
 				 "  to_char(date_onhold, 'mm/dd/yyyy') date_onHold,  "  + 
 				 " status,  " + 
@@ -666,10 +669,11 @@ public class ProcessTrackingDAO extends BaseDAO
 		return defaultList;
 		}
 	 
+	 // issue 344 add alternate names to weekly tasks
 	 public List<Object []> loadTasksAssignedForExpAndAssay(String expid, String assayId)
 		{
 		List<Object []> defaultList =  getEntityManager().createNativeQuery(" select last_name || ',' || first_name uname, "
-				 + " task_desc,  " + 
+				 + " nvl(t1.alternate_name, task_desc),  " + 
 				 "  to_char(date_started, 'mm/dd/yyyy') date_started,  "  + 
 				 "  to_char(date_onhold, 'mm/dd/yyyy') date_onHold,  "  + 
 				 " status,  " + 
@@ -682,7 +686,7 @@ public class ProcessTrackingDAO extends BaseDAO
 				 ).setParameter(1, expid).setParameter(2, assayId)
 				.getResultList();	
 		return defaultList;
-		} 
+		}     
 	
 	 public List<String> loadAllWorkFlows()
 		{

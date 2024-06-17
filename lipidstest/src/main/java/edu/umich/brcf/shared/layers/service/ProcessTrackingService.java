@@ -417,7 +417,7 @@ public class ProcessTrackingService
 					    	    }   
 				
 					    	}             
-			   		    System.out.println("here is the goldendetailorder:" + theGoldenDetailOrder);
+			   		   
 					    // issue 344 Every Batch
 			   		    
 					    /********************** for (int i = indexx + 1;  i<arrayDTO.size() ; i++)
