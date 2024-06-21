@@ -678,8 +678,8 @@ public class ProcessTrackingService
 			// issue 287
 			// issue 303
 			
-			// issue 344
-			ProcessTrackingDetails ptd  = ProcessTrackingDetails.instance(dto.getJobID(), pt, StringUtils.isEmptyOrNull(dto.getDateStarted()) ? null : DateUtils.calendarFromDateStr(dto.getDateStarted()),  StringUtils.isEmptyOrNull(dto.getDateCompleted()) ? null : DateUtils.calendarFromDateStr(dto.getDateCompleted()), dto.getComments(),  user,  experiment, workflow, dto.getStatus(), a, dto.getDaysExpected() , dto.getDetailOrder(), StringUtils.isEmptyOrNull(dto.getDateOnHold())  ? null : DateUtils.calendarFromDateStr(dto.getDateOnHold(), dto.getAlternateName()),dto.getAlternateName());
+			// issue 344 bug fix with onhold
+			ProcessTrackingDetails ptd  = ProcessTrackingDetails.instance(dto.getJobID(), pt, StringUtils.isEmptyOrNull(dto.getDateStarted()) ? null : DateUtils.calendarFromDateStr(dto.getDateStarted()),  StringUtils.isEmptyOrNull(dto.getDateCompleted()) ? null : DateUtils.calendarFromDateStr(dto.getDateCompleted()), dto.getComments(),  user,  experiment, workflow, dto.getStatus(), a, dto.getDaysExpected() , dto.getDetailOrder(), StringUtils.isEmptyOrNull(dto.getDateOnHold())  ? null : DateUtils.calendarFromDateStr(dto.getDateOnHold()),dto.getAlternateName());
 			
 			
 			       
