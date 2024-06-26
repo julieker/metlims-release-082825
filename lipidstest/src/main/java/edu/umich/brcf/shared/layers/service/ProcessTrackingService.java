@@ -316,7 +316,8 @@ public class ProcessTrackingService
 				{
 				if (mapIsBatch.size() == 0)
 					break;
-				if ( ( dto.getWfID().contains("Untargeted") ||  dto.getWfID().contains("Central Carbon") )  && dto.getWfID().contains(">100")    &&  ( dto.getTaskDesc().toLowerCase().contains("samples reconned") 
+				// issue 347
+				if ( ( dto.getWfID().contains("Untargeted") ||  dto.getWfID().contains("Central Carbon") )  && dto.getWfID().contains(">100")    &&  ( dto.getTaskDesc().contains("Prepare LC-MS for Sample") || dto.getTaskDesc().toLowerCase().contains("samples reconned") 
 						    ||   dto.getTaskDesc().toLowerCase().contains("instrument runs") ||  dto.getTaskDesc().contains("Unnamed data analysis")   ||  (dto.getTaskDesc().contains("Named data analysis")  && !dto.getTaskDesc().contains("CompoundMatch")     ) ))
 				
 					{    
@@ -326,8 +327,8 @@ public class ProcessTrackingService
 						dtoKeyList.add (dto.getTaskDesc() + dto.getAssayID());
 					mapAssayBatch.put(dto.getExpID() + dto.getAssayID(), "0");
 					}
-				     
-				if ( ( dto.getWfID().contains("Untargeted") ||  dto.getWfID().contains("Central Carbon") )  && dto.getWfID().contains(">100")    &&  ( dto.getTaskDesc().toLowerCase().contains("samples reconned") || dto.getTaskDesc().contains("First Batch")
+				// issue 347     
+				if ( ( dto.getWfID().contains("Untargeted") ||  dto.getWfID().contains("Central Carbon") )  && dto.getWfID().contains(">100")    &&  ( dto.getTaskDesc().contains("Prepare LC-MS for Sample") || dto.getTaskDesc().toLowerCase().contains("samples reconned") || dto.getTaskDesc().contains("First Batch")
 					    ||   dto.getTaskDesc().toLowerCase().contains("instrument runs") ||  dto.getTaskDesc().contains("Unnamed data analysis") || dto.getTaskDesc().contains("Every Batch")  ||  (dto.getTaskDesc().contains("Named data analysis")  && !dto.getTaskDesc().contains("CompoundMatch")     ) ))
 				    {
 					//dto.setTaskDesc(dto.getTaskDesc() + "-B1");
@@ -662,7 +663,6 @@ public class ProcessTrackingService
 	// issue 344
 	public  ProcessTrackingDetails save (ProcessTrackingDetailsDTO dto, User user, Workflow workflow, Assay a, List <String> batchFactors)
     	{
-		int bloop = 0;
 		try
 			{
 			
@@ -682,9 +682,8 @@ public class ProcessTrackingService
 			ProcessTrackingDetails ptd  = ProcessTrackingDetails.instance(dto.getJobID(), pt, StringUtils.isEmptyOrNull(dto.getDateStarted()) ? null : DateUtils.calendarFromDateStr(dto.getDateStarted()),  StringUtils.isEmptyOrNull(dto.getDateCompleted()) ? null : DateUtils.calendarFromDateStr(dto.getDateCompleted()), dto.getComments(),  user,  experiment, workflow, dto.getStatus(), a, dto.getDaysExpected() , dto.getDetailOrder(), StringUtils.isEmptyOrNull(dto.getDateOnHold())  ? null : DateUtils.calendarFromDateStr(dto.getDateOnHold()),dto.getAlternateName());
 			
 			
-			       
-			bloop =  batchFactors != null && batchFactors.size()> 0 &&  ptd.getWorkflow().getWfDesc().contains("Untargeted") && ptd.getWorkflow().getWfDesc().contains(">100") && (ptd.getProcessTracking().getTaskDesc().toLowerCase().contains("samples reconned") ||  ptd.getProcessTracking().getTaskDesc().toLowerCase().contains("instrument runs") ||  ptd.getProcessTracking().getTaskDesc().toLowerCase().contains("named data") )? batchFactors.size() : 1;
-
+			 // issue 347      
+			
 				if (dto.getJobID() == null || dto.getJobID().equals("to be assigned"))
 					{
 				//	ptd  = ProcessTrackingDetails.instance(dto.getJobID(), pt, StringUtils.isEmptyOrNull(dto.getDateStarted()) ? null : DateUtils.calendarFromDateStr(dto.getDateStarted()),  StringUtils.isEmptyOrNull(dto.getDateCompleted()) ? null : DateUtils.calendarFromDateStr(dto.getDateCompleted()), dto.getComments(),  user,  experiment, workflow, dto.getStatus(), a, dto.getDaysExpected() , dto.getDetailOrder(), StringUtils.isEmptyOrNull(dto.getDateOnHold())  ? null : DateUtils.calendarFromDateStr(dto.getDateOnHold()));
@@ -695,7 +694,7 @@ public class ProcessTrackingService
 					ptd = processTrackingDao.loadById(dto.getJobID());
 					ptd.update(dto, user, ptd.getDateStarted());	
 					}
-
+   
 			return ptd;
 			}
 		catch (Exception e)
