@@ -12,6 +12,9 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+
+import org.apache.wicket.AttributeModifier;
 import org.apache.wicket.Session;
 import org.apache.wicket.ajax.AbstractDefaultAjaxBehavior;
 import org.apache.wicket.ajax.AjaxRequestTarget;
@@ -34,6 +37,7 @@ import org.apache.wicket.markup.html.panel.FeedbackPanel;
 import org.apache.wicket.model.CompoundPropertyModel;
 import org.apache.wicket.model.Model;
 import org.apache.wicket.model.PropertyModel;
+import org.apache.wicket.request.cycle.RequestCycle;
 import org.apache.wicket.spring.injection.annot.SpringBean;
 import org.apache.wicket.validation.validator.StringValidator;
 import edu.umich.brcf.metabolomics.layers.domain.Compound;
@@ -84,7 +88,7 @@ public class ProgressTrackingDefaultPage extends WebPage
 	AssayService assayService;
 	@SpringBean
 	METWorksMessageMailer mailer ;
-	
+	WebMarkupContainer taskAreaContainer;
 	// issue 210
 	@SpringBean
 	SystemConfigService systemConfigService;
@@ -93,6 +97,8 @@ public class ProgressTrackingDefaultPage extends WebPage
 	boolean noWf = false;
 	boolean gModifyDefault = false;
 	boolean isPlusPressed = false;
+	boolean isUpPressed = false; // issue 351
+	boolean isDownPressed = false; // issue 351
 	private List<String> availableDaysExpected = Arrays.asList(new String[] {  "1", "2", "3", "4", "5", "6", "7"});
 	Object [] procTracObject;
 	DropDownChoice expDrowDown;
@@ -156,16 +162,60 @@ public class ProgressTrackingDefaultPage extends WebPage
 	Calendar dDateStarted;
 	ProgressTrackingDefaultForm progressTrackingDefaultForm;
 	METWorksAjaxUpdatingDateTextField dateFldStarted;
+	int goldenindex = 0;
+	String newtaskentered = "";
+	int theBlankOneInt = -1;
+	
+	@Override
+	public void onAfterRender()  
+		{
+		super.onAfterRender();	    
+		if (isDownPressed) 
+	      	{
+		    	isDownPressed = false;	
+	 	    String lilScript =   "var elemm = document.getElementById('" + addedTasks.size() + "');"  + " setTimeout(() => elemm.focus(), 0);    ";
+	 	    Optional<AjaxRequestTarget> targetOptional = RequestCycle.get().find(AjaxRequestTarget.class);
+	 	    targetOptional.ifPresent(target ->target.appendJavaScript(lilScript));
+	 	    	
+	      	}
+   /*   else if (isUpPressed) 
+	   		{
+		    isUpPressed = false;	
+		    String lilScript =   "alert('hey first'); var elemm = document.getElementById('" + theBlankOneInt+ "');"  + " alert('here...');  ";
+		    System.out.println("on on isuppressed here is the added blank one:" + theBlankOneInt);
+		    Optional<AjaxRequestTarget> targetOptional = RequestCycle.get().find(AjaxRequestTarget.class);
+		    targetOptional.ifPresent(target ->target.appendJavaScript(lilScript));
+		    	
+	   		}  */ 
+		}
+	
+	   
+	
 	
 	 @Override
 	 public void renderHead( IHeaderResponse response)
 	     {
 	     super.renderHead(response);
          if (isPlusPressed)
-             {
+            {
         	 isPlusPressed = false;
         	 response.render(OnDomReadyHeaderItem.forScript( "document.getElementById('scroll-to-bottom').scrollTop= document.getElementById('scroll-to-bottom').scrollHeight;"));
-         	 }
+         	}   
+         
+         else if (isUpPressed) 
+	   		{
+        	 
+		    isUpPressed = false;	
+		    String lilScript =   " var elemm = document.getElementById('" + theBlankOneInt+ "');"  + " elemm.focus();   ";
+		    response.render(OnDomReadyHeaderItem.forScript(lilScript));
+	   		}
+         else if (isDownPressed) 
+	      	{
+		    isDownPressed = false;	
+	 	    String lilScript =   "var elemm = document.getElementById('" + theBlankOneInt + "');"  + " elemm.focus();      ";
+	 	    response.render(OnDomReadyHeaderItem.forScript(lilScript));
+	 	    	
+	      	}
 	 	 }
 	 
 	public ProgressTrackingDefaultPage(final String id ) 
@@ -429,13 +479,24 @@ public class ProgressTrackingDefaultPage extends WebPage
 		        			{	        			
 		        			@Override
 		        			public void onSubmit(AjaxRequestTarget target)
-		        				{ 
+		        				{
+		        				isUpPressed = true;
 						    	indexUserDDLista = 0;
+						    	
 						    	itemIndex = 0;
 						    	if (index > 0)
 						    		{	
+						    		if (theBlankOneInt < 0 )
+						    			theBlankOneInt = index;
+						    		theBlankOneInt = theBlankOneInt -1;
 						    		ProcessTrackingDetailsDTO pd = addedTasks.get(index);
 						    		TextField tf = taskDescTextFieldList.get(index);
+						    		// issue 351
+						    		newtaskentered = tf.getDefaultModelObjectAsString();
+						    		
+						    		String newAssignedTo = userDDListadd.get(index).getDefaultModelObjectAsString();
+						    		String newComment = commentTextAreaList.get(index).getDefaultModelObjectAsString();
+						    
 						    		METWorksAjaxUpdatingDateTextField df = dateStartedListadd.get(index);
 						    		DropDownChoice ua = userDDListadd.get(index);
 						    		TextArea cmt = commentTextAreaList.get(index);
@@ -449,14 +510,30 @@ public class ProgressTrackingDefaultPage extends WebPage
 						    	    addedTasks.get(index-1).setDetailOrder(lDorderPrev);
 						    	    taskDescTextFieldList.set(index, taskDescTextFieldList.get(index-1));
 						    	    taskDescTextFieldList.set(index-1, tf);
+						    	    goldenindex = index-1; 
 						    	    dateStartedListadd.set(index,dateStartedListadd.get(index-1));
 						    	    dateStartedListadd.set(index-1,  df);
 						    	    userDDListadd.set(index,  userDDListadd.get(index-1) );
 						    	    userDDListadd.set(index-1, ua);
+						    	    
 						    	    commentTextAreaList.set(index,  commentTextAreaList.get(index-1) );
 						    	    commentTextAreaList.set(index-1, cmt);
 						    		resetPlusComponents ();
-						    		target.add(progressTrackingDefaultPage);				    		
+						    		// issue 351 
+						    		addedTasks.get(index-1).setTaskDesc(newtaskentered);
+						    	    addedTasks.get(index-1).setAssignedTo(newAssignedTo);
+						    	    addedTasks.get(index-1).setComments(newComment);
+						    		target.add(progressTrackingDefaultPage);   
+						    	/*	if (orgTaskDescTextFieldList.get(goldenindex) != null && orgTaskDescTextFieldList.size()> 0)
+						    			{
+						    			System.out.println("!!!!!!!!!!!here is newtaskentered:" + newtaskentered);
+						    			(orgTaskDescTextFieldList.get(goldenindex)).setDefaultModelObject(newtaskentered);
+						    			//orgTaskDescTextFieldList.get(index-1).setOutputMarkupId(true);
+						    			//target.add(orgTaskDescTextFieldList.get(index-1));
+						    			System.out.println("here is the final one:" + orgTaskDescTextFieldList.get(index-1).getDefaultModelObjectAsString());
+						    			}   */
+						    		
+						    		
 						    		}				        
 		        				}   			  
 		        			};
@@ -473,11 +550,18 @@ public class ProgressTrackingDefaultPage extends WebPage
 	        				{
     				    	indexUserDDLista = 0;
     				    	itemIndex = 0;
-    				    	
+    				    	isDownPressed = true;
     				    	if (index < addedTasks.size() -1)
     				    		{
+    				    		if (theBlankOneInt < 0 )
+					    			theBlankOneInt = index;
+    				    		theBlankOneInt = theBlankOneInt +1;
     				    		ProcessTrackingDetailsDTO pd = addedTasks.get(index);
     				    		TextField tf = taskDescTextFieldList.get(index);
+    				    		// issue 351
+    				    		String newtaskentered = tf.getDefaultModelObjectAsString();
+    				    		String newAssignedTo = userDDListadd.get(index).getDefaultModelObjectAsString();
+					    		String newComment = commentTextAreaList.get(index).getDefaultModelObjectAsString();
     				    		METWorksAjaxUpdatingDateTextField df = dateStartedListadd.get(index);
     				    		DropDownChoice ua = userDDListadd.get(index);
     				    		TextArea cmt = commentTextAreaList.get(index);
@@ -500,7 +584,19 @@ public class ProgressTrackingDefaultPage extends WebPage
     				    	    commentTextAreaList.set(index,  commentTextAreaList.get(index+1) );
     				    	    commentTextAreaList.set(index+1, cmt);
     				    		resetComponents ();
-    				    		target.add(progressTrackingDefaultPage);
+    				    		// issue 351 
+					    		/* addedTasks.get(index-1).setTaskDesc(newtaskentered);
+					    	    addedTasks.get(index-1).setAssignedTo(newAssignedTo);
+					    	    addedTasks.get(index-1).setComments(newComment); */
+    				    		/* addedTasks.get(index-1).setTaskDesc(newtaskentered);
+					    	    addedTasks.get(index-1).setAssignedTo(newAssignedTo);
+					    	    addedTasks.get(index-1).setComments(newComment); */
+    				    		
+    				    		addedTasks.get(index+1).setTaskDesc(newtaskentered);
+					    	    addedTasks.get(index+1).setAssignedTo(newAssignedTo);
+					    	    addedTasks.get(index+1).setComments(newComment); 
+    				    		
+    				    		target.add(progressTrackingDefaultPage);    
     				    		
     				    		}
 
@@ -526,16 +622,29 @@ public class ProgressTrackingDefaultPage extends WebPage
 	    				listItem.add (buildUpArrow ("upArrow", itemIndex )); 
 	    				lProcessTrackingDetailsDTO = (ProcessTrackingDetailsDTO) listItem.getModelObject();		
 	    				ProcessTrackingDetailsDTO lpDTO = new ProcessTrackingDetailsDTO();
+	    				taskAreaContainer	= new WebMarkupContainer("taskAreaContainer")
+							{
+						
+							};
 	    				
+						listItem.add(taskAreaContainer);
 	    				TextField taskDescTxt =  new TextField("taskdescriptiona", new PropertyModel(lpDTO, "taskDesc")
 	    						{
 	    					
 	    						});
 	    				
 	    				taskDescTxt.setDefaultModelObject(addedTasks.get(itemIndex).getTaskDesc())	;	
-	    				listItem.add(taskDescTxt);		
-	    				taskDescTextFieldList.add(taskDescTxt);
-	    				//listItem.add(buildDeleteButton("deleteButton", indexUserDDLista, lProcessTrackingDetailsDTO));
+	    			////////	System.out.println("...............here is taskdesctext:" + taskDescTxt.getDefaultModelObjectAsString());
+	    			////	listItem.add(taskDescTxt);	
+	    				
+	    				taskAreaContainer.add(taskDescTxt );			
+					//	taskAreaContainer.add(new AttributeModifier("id", procTracDetails.getJobid()));
+	    				
+	    				
+	    				taskDescTextFieldList.add(taskDescTxt);    
+	    				taskAreaContainer.add(new AttributeModifier("id", itemIndex));
+	    			    if (StringUtils.isEmptyOrNull(taskDescTxt.getDefaultModelObjectAsString()))	    		
+	    			    	theBlankOneInt = itemIndex;
 	    				// issue 301 
 	    				listItem.add(buildDeleteButton("deleteButton", itemIndex, lProcessTrackingDetailsDTO));
 	    				METWorksAjaxUpdatingDateTextField ldateFldStarted =  new METWorksAjaxUpdatingDateTextField("dateStarteda", new PropertyModel<String>(lpDTO, "dateStarted"), "dateStarteda")
@@ -547,8 +656,7 @@ public class ProgressTrackingDefaultPage extends WebPage
 		    			    public boolean isEnabled()
 		    				    {
 		    				    return (userService.isAccountAdmin(((MedWorksSession) Session.get()).getCurrentUserId()));
-		    			    	}
-		    						
+		    			    	}		    						
 		    				};		
 						
 		    				// issue 277
@@ -768,10 +876,11 @@ public class ProgressTrackingDefaultPage extends WebPage
 			index = 0;
 			int ii = 0;
 			int idxx = 0;
-			int totalDaysExpectedToSpan = 0;
-			try 
+			int totalDaysExpectedToSpan = 0;   
+			try    
 			///////////////////////////////////////////////
 				{
+				
 				for ( TextField tf : taskDescTextFieldList)
 					{
 					idxx ++ ;
@@ -783,7 +892,8 @@ public class ProgressTrackingDefaultPage extends WebPage
 						{
 						String taskid = processTrackingService.grabTaskIdFromDesc(tf.getDefaultModelObjectAsString());
 						}
-					else
+					// issue 351
+					else if (!StringUtils.isEmptyOrNull(tf.getDefaultModelObjectAsString()))
 						{
 						pt = processTrackingService.saveTask(processTrackingDTO);	
 						}
@@ -954,18 +1064,20 @@ public class ProgressTrackingDefaultPage extends WebPage
 			pressedDown = false;
 			// issue 298
 			// put back pressedUp = true;	
+			
 			pressedUp = false;
 			tuserDDListadd = new ArrayList <DropDownChoice> ();
 			tuserDDListadd.addAll(userDDListadd);
 			orgTaskDescTextFieldList = new ArrayList <TextField> ();
 			orgTaskDescTextFieldList.addAll(taskDescTextFieldList);
-			orgcommentTextAreaList = new ArrayList <TextArea> ();
+			
+			orgcommentTextAreaList = new ArrayList <TextArea> ();   
 			orgcommentTextAreaList.addAll(commentTextAreaList);
-			orgdaysExpectedDDList = new ArrayList <DropDownChoice> ();
+			orgdaysExpectedDDList = new ArrayList <DropDownChoice> ();    
 			orgdaysExpectedDDList.addAll(daysExpectedDDLList);
 			orgDateStartedListadd = new ArrayList <METWorksAjaxUpdatingDateTextField> ();
 			orgDateStartedListadd.addAll(dateStartedListadd);			
-			indexUserDDList= 0;
+			indexUserDDList= 0;   
 			indexUserDDLista= 0;
 			taskDescTextFieldList = new ArrayList <TextField> ();
 			dateStartedListadd = new ArrayList <METWorksAjaxUpdatingDateTextField> ();
@@ -1044,6 +1156,7 @@ public class ProgressTrackingDefaultPage extends WebPage
 		
 		   public void saveTheDefault (AjaxRequestTarget target, boolean modifyDefault)
 		        {
+			   //// fix null task desc in here
 				noAssay= false;
 				noWf = false;
 				noExp = false;

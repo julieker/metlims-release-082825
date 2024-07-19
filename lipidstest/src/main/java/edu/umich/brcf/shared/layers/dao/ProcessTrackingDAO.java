@@ -877,6 +877,16 @@ public class ProcessTrackingDAO extends BaseDAO
 	 	}
 	 
 	 // issue 344
+	 public List <String>  nullTaskDesc ()
+		{
+		Query query;
+		query = getEntityManager().createNativeQuery ("select distinct task_id from tracking_tasks where task_desc is null "    
+		);
+		List <String> nullTaskList = query.getResultList();
+		return nullTaskList;
+		}
+	 
+	 // issue 344
 	 public List <String>  numBatchFactors (String expID, String assayID)
 		{
 		Query query;
@@ -891,8 +901,6 @@ public class ProcessTrackingDAO extends BaseDAO
 		).setParameter (1, expID).setParameter (2, assayID);
 		List <String> batchList = query.getResultList();
 		return batchList;
-		}
-	 
-	 
+		} 
 	 
 	}

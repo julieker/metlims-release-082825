@@ -5,6 +5,8 @@ package edu.umich.brcf.shared.layers.service;
 import java.util.List;
 import java.util.Map;
 
+import javax.persistence.Query;
+
 import org.springframework.transaction.annotation.Transactional;
 
 import edu.emory.mathcs.backport.java.util.Collections;
@@ -334,7 +336,7 @@ public class ProcessTrackingService
 					//dto.setTaskDesc(dto.getTaskDesc() + "-B1");
 					// issue 344
 					dto.setAlternateName(dto.getTaskDesc() + "-B1");  
-					if (!listOfTasks.contains(dto.getTaskDesc()))	        
+					if (!listOfTasks.contains(dto.getTaskDesc()) && !StringUtils.isEmptyOrNull(dto.getTaskDesc()))	        
 						{
 						ProcessTracking pt  = ProcessTracking.instance(null, dto.getTaskDesc() );
 						processTrackingDao.createTask(pt);   
@@ -900,8 +902,11 @@ public class ProcessTrackingService
 		 return glPTD;
 	 	}
 	 
-	 
-	 
+	 //item 351
+	 public List <String>  nullTaskDesc ()
+		{
+		return  processTrackingDao.nullTaskDesc();
+		} 
 	     
 	 
 	 //////////////////////////////////
