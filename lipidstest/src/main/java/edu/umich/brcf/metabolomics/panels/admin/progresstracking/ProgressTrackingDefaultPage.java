@@ -166,28 +166,7 @@ public class ProgressTrackingDefaultPage extends WebPage
 	String newtaskentered = "";
 	int theBlankOneInt = -1;
 	
-	@Override
-	public void onAfterRender()  
-		{
-		super.onAfterRender();	    
-		if (isDownPressed) 
-	      	{
-		    	isDownPressed = false;	
-	 	    String lilScript =   "var elemm = document.getElementById('" + addedTasks.size() + "');"  + " setTimeout(() => elemm.focus(), 0);    ";
-	 	    Optional<AjaxRequestTarget> targetOptional = RequestCycle.get().find(AjaxRequestTarget.class);
-	 	    targetOptional.ifPresent(target ->target.appendJavaScript(lilScript));
-	 	    	
-	      	}
-   /*   else if (isUpPressed) 
-	   		{
-		    isUpPressed = false;	
-		    String lilScript =   "alert('hey first'); var elemm = document.getElementById('" + theBlankOneInt+ "');"  + " alert('here...');  ";
-		    System.out.println("on on isuppressed here is the added blank one:" + theBlankOneInt);
-		    Optional<AjaxRequestTarget> targetOptional = RequestCycle.get().find(AjaxRequestTarget.class);
-		    targetOptional.ifPresent(target ->target.appendJavaScript(lilScript));
-		    	
-	   		}  */ 
-		}
+
 	
 	   
 	
@@ -486,7 +465,7 @@ public class ProgressTrackingDefaultPage extends WebPage
 						    	itemIndex = 0;
 						    	if (index > 0)
 						    		{	
-						    		if (theBlankOneInt < 0 )
+						    		//if (theBlankOneInt < 0 )
 						    			theBlankOneInt = index;
 						    		theBlankOneInt = theBlankOneInt -1;
 						    		ProcessTrackingDetailsDTO pd = addedTasks.get(index);
@@ -553,7 +532,7 @@ public class ProgressTrackingDefaultPage extends WebPage
     				    	isDownPressed = true;
     				    	if (index < addedTasks.size() -1)
     				    		{
-    				    		if (theBlankOneInt < 0 )
+    				    	//	if (theBlankOneInt < 0 )
 					    			theBlankOneInt = index;
     				    		theBlankOneInt = theBlankOneInt +1;
     				    		ProcessTrackingDetailsDTO pd = addedTasks.get(index);
