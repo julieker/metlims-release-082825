@@ -64,7 +64,7 @@ import edu.umich.brcf.shared.util.widgets.METWorksAjaxUpdatingDateTextField;
 public class ProgressTrackingDefaultPage extends WebPage 
 	{
 	@SpringBean
-	CompoundService compoundService;
+	CompoundService compoundService;   
 	
 	@SpringBean
 	ExperimentService experimentService;	
@@ -99,6 +99,8 @@ public class ProgressTrackingDefaultPage extends WebPage
 	boolean isPlusPressed = false;
 	boolean isUpPressed = false; // issue 351
 	boolean isDownPressed = false; // issue 351
+	boolean isDeletePressed = false; // issue 351
+	int deleteIdx = 0; // issue 351
 	private List<String> availableDaysExpected = Arrays.asList(new String[] {  "1", "2", "3", "4", "5", "6", "7"});
 	Object [] procTracObject;
 	DropDownChoice expDrowDown;
@@ -195,20 +197,26 @@ public class ProgressTrackingDefaultPage extends WebPage
 	 	    response.render(OnDomReadyHeaderItem.forScript(lilScript));
 	 	    	
 	      	}
+         else if (isDeletePressed)
+         	{
+        	isDeletePressed = false;
+        	String lilScript =   "var elemm = document.getElementById('" + deleteIdx + "');"  + " elemm.focus();      ";
+ 	 	    response.render(OnDomReadyHeaderItem.forScript(lilScript));
+         	}
 	 	 }
 	 
 	public ProgressTrackingDefaultPage(final String id ) 
 		{
 		this(id, false);
 		}
-	
+	    
 	
 	public ProgressTrackingDefaultPage(final String id, boolean modifyDefault) 
 		{
 		
 		listOfTasks.addAll(processTrackingService.allTaskDesc());
 		gModifyDefault = modifyDefault;
-		for (String ltask : listOfTasks)
+		for (String ltask : listOfTasks)    
 			{
 			ProcessTracking lpt = processTrackingService.loadByPTbyTaskID(processTrackingService.grabTaskIdFromDesc(ltask));
 			daysExpectedMap.put(lpt.getTaskDesc(), lpt.getDaysRequired());
@@ -366,7 +374,12 @@ public class ProgressTrackingDefaultPage extends WebPage
 	        			@Override
 	        			public void onSubmit(AjaxRequestTarget target)
 	        				{
+	        				// issue 351
+	        				isDeletePressed = true;
+	        				
 	        				addedTasks.remove(lProcessTrackingDetailsDTO);
+	        				deleteIdx = indexx > 0 ? indexx -1 : 0;
+	        				
 	        				target.add(progressTrackingDefaultPage);      			
 	        				int ii = 0;
 	        				List <TextField> tTaskDescTextFieldList = new ArrayList <TextField> ();
@@ -460,13 +473,31 @@ public class ProgressTrackingDefaultPage extends WebPage
 		        			public void onSubmit(AjaxRequestTarget target)
 		        				{
 		        				isUpPressed = true;
-						    	indexUserDDLista = 0;
+						    	indexUserDDLista = 0;        
 						    	
-						    	itemIndex = 0;
-						    	if (index > 0)
+						     
+						          	// issue 351
+						    	for (int idxAddedTasks = 0; idxAddedTasks < addedTasks.size(); idxAddedTasks ++ )
+						    		{
+						    		if ( StringUtils.isEmptyOrNull( addedTasks.get(idxAddedTasks).getTaskDesc()) ||
+						    				!addedTasks.get(idxAddedTasks).getTaskDesc().equals (   taskDescTextFieldList.get(idxAddedTasks).getDefaultModelObjectAsString()    )  )			 
+						    			addedTasks.get(idxAddedTasks).setTaskDesc(taskDescTextFieldList.get(idxAddedTasks).getDefaultModelObjectAsString());
+						    		if ( StringUtils.isEmptyOrNull( addedTasks.get(idxAddedTasks).getAssignedTo()) ||						    				
+						    				!addedTasks.get(idxAddedTasks).getAssignedTo().equals(userDDListadd.get(idxAddedTasks).getDefaultModelObjectAsString())
+						    				)	
+						    		    addedTasks.get(idxAddedTasks).setAssignedTo(userDDListadd.get(idxAddedTasks).getDefaultModelObjectAsString());
+						    		if ( StringUtils.isEmptyOrNull( addedTasks.get(idxAddedTasks).getComments())  ||
+						    				!addedTasks.get(idxAddedTasks).getComments().equals(commentTextAreaList.get(idxAddedTasks).getDefaultModelObjectAsString())
+						    				)
+						    			addedTasks.get(idxAddedTasks).setComments(commentTextAreaList.get(idxAddedTasks).getDefaultModelObjectAsString());
+						    		   
+						    		}          
+						    	    
+						    	          
+						    	itemIndex = 0;       
+						    	if (index > 0)    
 						    		{	
-						    		//if (theBlankOneInt < 0 )
-						    			theBlankOneInt = index;
+						    	    theBlankOneInt = index;    
 						    		theBlankOneInt = theBlankOneInt -1;
 						    		ProcessTrackingDetailsDTO pd = addedTasks.get(index);
 						    		TextField tf = taskDescTextFieldList.get(index);
@@ -503,16 +534,7 @@ public class ProgressTrackingDefaultPage extends WebPage
 						    	    addedTasks.get(index-1).setAssignedTo(newAssignedTo);
 						    	    addedTasks.get(index-1).setComments(newComment);
 						    		target.add(progressTrackingDefaultPage);   
-						    	/*	if (orgTaskDescTextFieldList.get(goldenindex) != null && orgTaskDescTextFieldList.size()> 0)
-						    			{
-						    			System.out.println("!!!!!!!!!!!here is newtaskentered:" + newtaskentered);
-						    			(orgTaskDescTextFieldList.get(goldenindex)).setDefaultModelObject(newtaskentered);
-						    			//orgTaskDescTextFieldList.get(index-1).setOutputMarkupId(true);
-						    			//target.add(orgTaskDescTextFieldList.get(index-1));
-						    			System.out.println("here is the final one:" + orgTaskDescTextFieldList.get(index-1).getDefaultModelObjectAsString());
-						    			}   */
-						    		
-						    		
+						    			    		
 						    		}				        
 		        				}   			  
 		        			};
@@ -530,10 +552,27 @@ public class ProgressTrackingDefaultPage extends WebPage
     				    	indexUserDDLista = 0;
     				    	itemIndex = 0;
     				    	isDownPressed = true;
+    				    	
+    				      	// issue 351
+    				    	for (int idxAddedTasks = 0; idxAddedTasks < addedTasks.size(); idxAddedTasks ++ )
+				    			{
+					    		if ( StringUtils.isEmptyOrNull( addedTasks.get(idxAddedTasks).getTaskDesc()) ||
+					    				!addedTasks.get(idxAddedTasks).getTaskDesc().equals (   taskDescTextFieldList.get(idxAddedTasks).getDefaultModelObjectAsString()    )  )			 
+					    			addedTasks.get(idxAddedTasks).setTaskDesc(taskDescTextFieldList.get(idxAddedTasks).getDefaultModelObjectAsString());
+					    		if ( StringUtils.isEmptyOrNull( addedTasks.get(idxAddedTasks).getAssignedTo()) ||						    				
+					    				!addedTasks.get(idxAddedTasks).getAssignedTo().equals(userDDListadd.get(idxAddedTasks).getDefaultModelObjectAsString())
+					    				)	
+					    		    addedTasks.get(idxAddedTasks).setAssignedTo(userDDListadd.get(idxAddedTasks).getDefaultModelObjectAsString());
+					    		if ( StringUtils.isEmptyOrNull( addedTasks.get(idxAddedTasks).getComments())  ||
+					    				!addedTasks.get(idxAddedTasks).getComments().equals(commentTextAreaList.get(idxAddedTasks).getDefaultModelObjectAsString())
+					    				)
+					    			addedTasks.get(idxAddedTasks).setComments(commentTextAreaList.get(idxAddedTasks).getDefaultModelObjectAsString());
+				    		   
+				    			} 
+					    	    
     				    	if (index < addedTasks.size() -1)
     				    		{
-    				    	//	if (theBlankOneInt < 0 )
-					    			theBlankOneInt = index;
+					    		theBlankOneInt = index;
     				    		theBlankOneInt = theBlankOneInt +1;
     				    		ProcessTrackingDetailsDTO pd = addedTasks.get(index);
     				    		TextField tf = taskDescTextFieldList.get(index);
@@ -610,25 +649,21 @@ public class ProgressTrackingDefaultPage extends WebPage
 	    				TextField taskDescTxt =  new TextField("taskdescriptiona", new PropertyModel(lpDTO, "taskDesc")
 	    						{
 	    					
-	    						});
+	    						});   
 	    				
 	    				taskDescTxt.setDefaultModelObject(addedTasks.get(itemIndex).getTaskDesc())	;	
-	    			////////	System.out.println("...............here is taskdesctext:" + taskDescTxt.getDefaultModelObjectAsString());
-	    			////	listItem.add(taskDescTxt);	
+	    			
 	    				
 	    				taskAreaContainer.add(taskDescTxt );			
-					//	taskAreaContainer.add(new AttributeModifier("id", procTracDetails.getJobid()));
-	    				
+						
 	    				
 	    				taskDescTextFieldList.add(taskDescTxt);    
 	    				taskAreaContainer.add(new AttributeModifier("id", itemIndex));
-	    			    if (StringUtils.isEmptyOrNull(taskDescTxt.getDefaultModelObjectAsString()))	    		
-	    			    	theBlankOneInt = itemIndex;
 	    				// issue 301 
 	    				listItem.add(buildDeleteButton("deleteButton", itemIndex, lProcessTrackingDetailsDTO));
 	    				METWorksAjaxUpdatingDateTextField ldateFldStarted =  new METWorksAjaxUpdatingDateTextField("dateStarteda", new PropertyModel<String>(lpDTO, "dateStarted"), "dateStarteda")
 		    				{
-		    				@Override
+		    				@Override    
 		    				protected void onUpdate(AjaxRequestTarget target)  
 		    			        {
 		    			        }
@@ -654,49 +689,49 @@ public class ProgressTrackingDefaultPage extends WebPage
 	    				lpDTO.setDateStarted(ldateFldStarted.getDefaultModelObjectAsString());
 	    				listItem.add(ldateFldStarted);
 	    				dateStartedListadd.add(ldateFldStarted);			
-	    				      setAssignedTo (lProcessTrackingDetailsDTO.getAssignedTo());
-	    					  DropDownChoice userNamesDDAssigned = new DropDownChoice<String>("assignedToa", new PropertyModel(lpDTO, "assignedTo" ), new ArrayList <String> () );	    					  
-	    					  List <String> listAssignedTo = userService.allAdminNames(false);
-	    			    	  listAssignedTo.remove("All Users");
-	    					  userNamesDDAssigned.setChoices(listAssignedTo);
-	    					  
-	    					   if (userNamesDDAssigned != null)
-	    						   userNamesDDAssigned.add(buildStandardFormComponentUpdateBehavior("change", "updateUserAddTasks", lProcessTrackingDetailsDTO.getTaskDesc(), lProcessTrackingDetailsDTO.getAssignedTo(), lProcessTrackingDetailsDTO , itemIndex));
-	    					  
-	    					   listItem.add(userNamesDDAssigned);	
-	    					   ///////////////////////
-	    					   
-	    					   setAssignedTo (lProcessTrackingDetailsDTO.getAssignedTo());
-		    					  DropDownChoice daysExpectedDD = new DropDownChoice<String>("daysExpected", new PropertyModel(lpDTO, "daysExpected" ), new ArrayList <String> () );
-		    					  daysExpectedDD.setChoices(availableDaysExpected);
-		    					  
-		    					   if (daysExpectedDD != null)
-		    						   daysExpectedDD.add(buildStandardFormComponentUpdateBehavior("change", "updateDaysExpected", lProcessTrackingDetailsDTO.getTaskDesc(), lProcessTrackingDetailsDTO.getAssignedTo(), lpDTO, itemIndex));
-		    					   
-		    					   listItem.add(daysExpectedDD);
-		    					   daysExpectedDDLList.add(daysExpectedDD);
-	                               
-		    					   if (daysExpectedMap.get(lpDTO.getTaskDesc()) != null) 
-		    						   lpDTO.setDaysExpected (daysExpectedMap.get(lpDTO.getTaskDesc()).toString());
-		    					  ///// if (StringUtils.isEmptyOrNull(lpDTO.getDaysExpected()))
-		    					   else   
-		    						   lpDTO.setDaysExpected("1");
-	    					   /////////////////////
+				      setAssignedTo (lProcessTrackingDetailsDTO.getAssignedTo());
+					  DropDownChoice userNamesDDAssigned = new DropDownChoice<String>("assignedToa", new PropertyModel(lpDTO, "assignedTo" ), new ArrayList <String> () );	    					  
+					  List <String> listAssignedTo = userService.allAdminNames(false);
+			    	  listAssignedTo.remove("All Users");
+			    	  // issue 351
+			    	  if (!isPlusPressed)
+			    	  		if (!listAssignedTo.contains("Choose One"))
+							  listAssignedTo.add(0,"Choose One");
+					  userNamesDDAssigned.setChoices(listAssignedTo); 
+					  if (userNamesDDAssigned != null)
+						   userNamesDDAssigned.add(buildStandardFormComponentUpdateBehavior("change", "updateUserAddTasks", lProcessTrackingDetailsDTO.getTaskDesc(), lProcessTrackingDetailsDTO.getAssignedTo(), lProcessTrackingDetailsDTO , itemIndex));
+					  
+					   listItem.add(userNamesDDAssigned);	
+					   ///////////////////////
+					   
+					   setAssignedTo (lProcessTrackingDetailsDTO.getAssignedTo());
+					  DropDownChoice daysExpectedDD = new DropDownChoice<String>("daysExpected", new PropertyModel(lpDTO, "daysExpected" ), new ArrayList <String> () );
+					  daysExpectedDD.setChoices(availableDaysExpected);
+					  
+					   if (daysExpectedDD != null)
+						   daysExpectedDD.add(buildStandardFormComponentUpdateBehavior("change", "updateDaysExpected", lProcessTrackingDetailsDTO.getTaskDesc(), lProcessTrackingDetailsDTO.getAssignedTo(), lpDTO, itemIndex));
+					   
+					   listItem.add(daysExpectedDD);
+					   daysExpectedDDLList.add(daysExpectedDD);
+                       
+					   if (daysExpectedMap.get(lpDTO.getTaskDesc()) != null) 
+						   lpDTO.setDaysExpected (daysExpectedMap.get(lpDTO.getTaskDesc()).toString());
+					  ///// if (StringUtils.isEmptyOrNull(lpDTO.getDaysExpected()))
+					   else   
+						   lpDTO.setDaysExpected("1");
+    					   /////////////////////
 
-	    					   userNamesDDAssigned.setDefaultModelObject(addedTasks.get(itemIndex).getAssignedTo());	       
-	    				       textAreaNotes = new TextArea("commentsa", new Model(lProcessTrackingDetailsDTO.getComments()));
-	    					   listItem.add(textAreaNotes)	;			
-	    					   textAreaNotes.add(StringValidator.maximumLength(4000));   
-	    					   commentTextAreaList.add(textAreaNotes);
-	    					  
-	    					   
-	    			    userDDListadd.add(userNamesDDAssigned);	   
-	    				processTrackingDTOAddedTasksMap.put(itemIndex,lProcessTrackingDetailsDTO ) ;  
-	    				assignedToList.add(lProcessTrackingDetailsDTO.getAssignedTo());
-	    				taskDescList.add(lProcessTrackingDetailsDTO.getTaskDesc());
-	    				itemIndex++;
-	    				
-	    				
+					   userNamesDDAssigned.setDefaultModelObject(addedTasks.get(itemIndex).getAssignedTo());	       
+				       textAreaNotes = new TextArea("commentsa", new Model(lProcessTrackingDetailsDTO.getComments()));
+					   listItem.add(textAreaNotes)	;			
+					   textAreaNotes.add(StringValidator.maximumLength(4000));   
+					   commentTextAreaList.add(textAreaNotes);	   
+	    			   userDDListadd.add(userNamesDDAssigned);	   
+    				   processTrackingDTOAddedTasksMap.put(itemIndex,lProcessTrackingDetailsDTO ) ;  
+    				   assignedToList.add(lProcessTrackingDetailsDTO.getAssignedTo());
+    				   taskDescList.add(lProcessTrackingDetailsDTO.getTaskDesc());
+    				   itemIndex++;
+
 	    				if (pressedDelete || pressedPlus || pressedDown || pressedUp ) 
 							{
 							if (orgTaskDescTextFieldList.size() > 0 && indexUserDDLista < orgDateStartedListadd.size())
@@ -1102,9 +1137,10 @@ public class ProgressTrackingDefaultPage extends WebPage
 					{
 					return "Task Description is blank for row number:" + (i+1) + " Please enter a Task Description. ";
 					}
-				if (StringUtils.isEmptyOrNull(pt.getAssignedTo()))
+				// issue 351
+				if (StringUtils.isEmptyOrNull(pt.getAssignedTo()) || pt.getAssignedTo().equals("Choose One"))
 					{
-					return "Assigned To is blank for row number:" + (i+1) + " Please choose Assigned To. ";
+					return "Assigned To is blank or \"Choose One\" for row number:" + (i+1) + " Please choose Assigned To. ";
 					}
 				i++;
 				}
