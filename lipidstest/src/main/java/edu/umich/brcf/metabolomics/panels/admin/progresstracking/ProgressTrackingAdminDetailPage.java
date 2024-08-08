@@ -4,6 +4,7 @@
  */
 package edu.umich.brcf.metabolomics.panels.admin.progresstracking;
 
+import org.apache.wicket.Application;
 import org.apache.wicket.AttributeModifier;
 import org.apache.wicket.Component;
 
@@ -14,6 +15,8 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+
+import javax.inject.Inject;
 
 import org.apache.wicket.AttributeModifier;
 import org.apache.wicket.Page;
@@ -27,6 +30,7 @@ import org.apache.wicket.ajax.form.AjaxFormComponentUpdatingBehavior;
 import org.apache.wicket.ajax.markup.html.AjaxLink;
 import org.apache.wicket.ajax.markup.html.form.AjaxButton;
 import org.apache.wicket.ajax.markup.html.form.AjaxCheckBox;
+import org.apache.wicket.core.request.handler.IPartialPageRequestHandler;
 import org.apache.wicket.extensions.ajax.markup.html.modal.ModalWindow;
 import org.apache.wicket.markup.ComponentTag;
 import org.apache.wicket.markup.head.IHeaderResponse;
@@ -46,6 +50,9 @@ import org.apache.wicket.request.Request;
 import org.apache.wicket.request.cycle.RequestCycle;
 import org.apache.wicket.spring.injection.annot.SpringBean;
 
+import com.googlecode.wicket.jquery.core.JQueryBehavior;
+import com.googlecode.wicket.jquery.core.Options;
+import com.googlecode.wicket.jquery.ui.widget.dialog.DialogButton;
 import com.mysql.jdbc.StringUtils;
 
 import edu.umich.brcf.metabolomics.layers.domain.Compound;
@@ -59,6 +66,7 @@ import edu.umich.brcf.shared.layers.domain.ProcessTracking;
 import edu.umich.brcf.shared.layers.domain.ProcessTrackingDetails;
 import edu.umich.brcf.shared.layers.domain.Project;
 import edu.umich.brcf.shared.layers.domain.Workflow;
+import edu.umich.brcf.shared.layers.dto.ProcessTrackingDetailsDTO;
 import edu.umich.brcf.shared.layers.service.AliquotService;
 import edu.umich.brcf.shared.layers.service.AssayService;
 import edu.umich.brcf.shared.layers.service.ExperimentService;
@@ -73,13 +81,17 @@ import edu.umich.brcf.shared.util.StringParser;
 import edu.umich.brcf.shared.util.comparator.ProgressTrackDetailsComparator;
 import edu.umich.brcf.shared.util.utilpackages.ListUtils;
 import edu.umich.brcf.shared.util.widgets.AjaxPIField;
-
+import org.apache.wicket.markup.MarkupCache;
 
 public class ProgressTrackingAdminDetailPage extends WebPage
 	{
+	
 	@SpringBean
 	CompoundService compoundService;
 	AjaxLink lnkResetAssignTo;    
+	
+	String gdateOnHoldString;
+	String gdateCompletedString;
 	
 	// issue 61
 	@SpringBean 
@@ -101,9 +113,13 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 	@SpringBean
 	ExperimentService experimentService;
 	
+	
+	
+	
 	boolean didOnClose = false;
 	boolean openingList = false;
 	
+	public Map<String, String> batchHighlightMap = new HashMap <String, String> (); // issue 350
 	
 	// issue 318
 	String expAssayStr;
@@ -150,6 +166,10 @@ public class ProgressTrackingAdminDetailPage extends WebPage
     boolean allContacts = true;
     boolean finishedExp = false;
     
+    
+	ProcessTrackingDetailsDTO lptrackingDTO = new ProcessTrackingDetailsDTO();
+	ProcessTrackingDetailsDTO gprocessTrackingDetailsDTO = new ProcessTrackingDetailsDTO();
+	 
     String wfDescString;
     boolean collapse = false;
     //String expID;
@@ -216,7 +236,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
      */
     
     AjaxLink lnk;
-    AjaxButton lnkButton;
+    AjaxLink lnkButton;
     AjaxButton deleteButton;     
 
     public ProgressTrackingAdminDetailPage(final String id) 
@@ -228,10 +248,11 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 
     
     public final class ProgressTrackingAdminDetailPageForm extends Form 
-		{	
+		{	    
     	
-    	String assignedTo ;
+    	String assignedTo ;    
     	
+    	EditProcessTrackingDetailDialog editProcessTrackingDetailDialog;
     	public List <ProcessTrackingDetails> getTrackingListForExpAssay ()
 			{        	  
 			List <ProcessTrackingDetails> ptListCriteria  = new ArrayList <ProcessTrackingDetails> ();
@@ -245,18 +266,32 @@ public class ProgressTrackingAdminDetailPage extends WebPage
     	   @Override
     	public void onBeforeRender()
     		{
+    		   
+    		   try {
     	    super.onBeforeRender();
+    	  
     	    /// definitely
     	/*    String lilScript;
     	    lilScript = "var elemm = " + "document.getElementById('" + gExpAssay + "');"   + "document.getElementById('scrollContainer').style.overflow = \"hidden\";";
 	    	Optional<AjaxRequestTarget> targetOptional = RequestCycle.get().find(AjaxRequestTarget.class);
 	    	targetOptional.ifPresent(target ->target.appendJavaScript(lilScript));			
     		*/
+    	   
+    	    }
+    		catch (Exception e)
+    		   {
+    			
+    			e.printStackTrace();
+    			
+    		   }
     		}
     	       
     		public void onAfterRender()   
 	    		{
-	    	    super.onAfterRender();	    	    
+    			try
+    			{
+	    	    super.onAfterRender();	   
+	    	   
 	    	    String lilScript;
 	    	    if (didDelete)      
 	    	    	{
@@ -275,7 +310,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 		    		targetOptional.ifPresent(target ->target.appendJavaScript(lilScript));
 			           
 				    }    
-	    	    else 
+	    	    else     
 	    	    	{
 	    	    	lilScript = "var elemm = " + "document.getElementById('" + gJobId+ "');"  + "document.getElementById('scrollContainer').style.overflow = \"auto\";"     + " setTimeout(() => elemm.focus(), 0);sessionStorage.clear();";
 		    		Optional<AjaxRequestTarget> targetOptional = RequestCycle.get().find(AjaxRequestTarget.class);
@@ -284,7 +319,15 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 	    	    	}
 	    		      
 	    	didOnClose = false;           
-	    	didDelete = false;         
+	    	didDelete = false;  
+	 
+    			}
+    			catch (Exception e)
+    			{
+    				
+    				e.printStackTrace();
+    				
+    			}
 	    	}
     	
     	    
@@ -292,16 +335,409 @@ public class ProgressTrackingAdminDetailPage extends WebPage
     	 @Override
     	 public void renderHead( IHeaderResponse response)
     	     {
+    		 try 
+    		 {
+    		
     		 String bigScript ;
     		 String lScript;
     		 bigScript = " document.getElementById('scrollContainer').scrollTop= sessionStorage.getItem(\"scrollPosition\");    document.getElementById('secondaryScroll').scrollTop= sessionStorage.getItem(\"scrollPosition2\"); ";
     		 lScript = "var elemm = " + "document.getElementById('" + gExpAssay + "');"   + "elemm.focus(); ";
-    		 response.render(OnDomReadyHeaderItem.forScript( bigScript));  
+    		 response.render(OnDomReadyHeaderItem.forScript( bigScript)); 
+    		
+    		 }
+    		 catch (Exception e)
+    		 {
+    	
+    		 e.printStackTrace();
+    		 
+    		 }
     	     }      
 		
     	 public ProgressTrackingAdminDetailPageForm (final String id)    
 			{		
 			super(id, new CompoundPropertyModel(procTracDetails ));	
+			glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), true, assignedTo, false, inProgress, onHold, completed, inQueue, false, piDD == null ? null : piDD.userNameField.getDefaultModelObjectAsString(),   caDD == null ? null : caDD.userNameField.getDefaultModelObjectAsString(), finishedExp);
+			glPTDAllExp.addAll(glPTD);
+		    commentStringMap = produceCommentMap ();  
+		    batchHighlightMap = producebatchHighlightMap (glPTD) ;
+			
+			///////////////////////////////////////////////////////////////////////
+			///////////////////////////////////////////////////////////////////////
+			//////////////////////////////////////////////////////////////////////
+			///// edit progress
+			 String title = "Edit Progress";
+		
+			// ProcessTrackingDetails ptdd = nList.get(0);
+			 editProcessTrackingDetailDialog = new EditProcessTrackingDetailDialog ("editProgressDialog",  title, new Model <ProcessTrackingDetails> (glPTD.get(1)),  false, lptrackingDTO )			   
+				{ // NOSONAR
+				private static final long serialVersionUID = 1L;   	
+			    @Override
+				public void onClick(AjaxRequestTarget target, DialogButton button)
+					{	
+			    	int retCode = 0;
+			    	// issue 205.
+			    	if (button.toString().equals("Done"))          
+		    			{
+			    		String placeHolderHoldDate;
+			    	    String placeHolderCompletedDate;
+			    	    int placeHolderDetailOrder;
+			    		placeHolderHoldDate = processTrackingDetailsDTO.getDateOnHold();
+			    		placeHolderCompletedDate = processTrackingDetailsDTO.getDateCompleted();
+			    		placeHolderDetailOrder = processTrackingDetailsDTO.getDetailOrder();
+			    		String lJobid = processTrackingDetailsDTO.getJobID();
+			    		gprocessTrackingDetailsDTO = (ProcessTrackingDetailsDTO) editProcessTrackingDetailDialogForm.getModelObject();
+			    		processTrackingDetailsDTO = (ProcessTrackingDetailsDTO)  editProcessTrackingDetailDialogForm.getModelObject();
+			    		processTrackingDetailsDTO.setDetailOrder(placeHolderDetailOrder);
+			    		processTrackingDetailsDTO.setDateOnHold(placeHolderHoldDate);
+			    		processTrackingDetailsDTO.setDateCompleted(placeHolderCompletedDate);	    		
+			    		processTrackingDetailsDTO.setJobID(lJobid);
+			    		gprocessTrackingDetailsDTO.setJobID(lJobid);       
+			    		retCode = editProcessTrackingDetailDialog.editProcessTrackingDetailDialogForm.saveChanges(gprocessTrackingDetailsDTO, target);
+			    		
+		    			}
+			    	if (button.getName().equals("submit2") )   
+			    		{
+			    		
+			    		}	
+			    if (retCode == 0)
+			    	{
+		            
+			    	///////////////////////////////////
+			    	//////   issue 350
+			    	
+			    
+		            	try
+		            	{
+		            	
+		            	MarkupCache.get().clear();
+		            	didOnClose = true;     
+		            	////commentStringMap = produceCommentMap ();  
+		            	if (callingLink.equals("projectDetails"))        
+		            	    return;
+		            	    
+		            	List <ProcessTrackingDetails> lPTD = new ArrayList <ProcessTrackingDetails> ();
+		            	gptd = processTrackingService.loadById(gJobId);
+		            	processTrackingService.initializeProcessKids(gptd);
+		            	
+		            	// issue 318 put in up to date assigned to 
+		            	for (int dateAssignedIdx=0; dateAssignedIdx<glPTD.size(); dateAssignedIdx++)
+		        			{
+		        		    if (glPTD.get(dateAssignedIdx).getJobid().length() < 7 )
+		        			   continue;
+		        		 
+			                if (glPTD.get(dateAssignedIdx).getJobid().equals(gptd.getJobid()))
+			        		   {
+			        		   glPTD.get(dateAssignedIdx).setAssignedTo(gptd.getAssignedTo());	        		    	
+			        		   break;
+			        		   }     
+		        		    
+		        			}         	
+		            	//////////////////////////////////////////
+		            	
+		    
+		            	// issue 298
+		    			List <ProcessTrackingDetails> lstPtdIncludingBelow = processTrackingService.loadAllTasksBelowEditedExperiment(gptd.getExperiment().getExpID(), gptd.getAssay().getAssayId() , gptd.getDetailOrder(), assignedTo);
+		            	List <String> jobIDList = new ArrayList <String> ();
+		            	int j = 0;
+		            	int countingIndex = 0;
+		            //	for ( ProcessTrackingDetails sPTD : lstPtdIncludingBelow)
+		            	for ( int i=0; i< lstPtdIncludingBelow.size(); i++)
+		            		{ 
+		            		ProcessTrackingDetails sPTD = lstPtdIncludingBelow.get(i);
+		            		jobIDList.add(sPTD.getJobid());
+		            		processTrackingService.initializeProcessKids(sPTD);
+		            		}    
+		            	/// issue 290
+		            	List <String> statusList = new ArrayList <String> ();
+		            	if (completed)
+		            		statusList.add("Completed");
+		             	if (inQueue)
+		            		statusList.add("In queue");
+		             	if (inProgress)
+		            		statusList.add("In progress");
+		             	if (onHold)
+		            		statusList.add("On hold");      
+		             	   
+		            	for (int i=0; i<glPTD.size(); i++)
+		            		{
+		            		    
+		            		if (jobIDList.contains(glPTD.get(i).getJobid()))
+		        				{            		
+		            			lPTD.add(lstPtdIncludingBelow.get(j));  
+		            			j++;    
+		        				}
+		            		else 
+		            			lPTD.add(glPTD.get(i));    
+		            		}
+		            	
+		            	glPTD =  new ArrayList <ProcessTrackingDetails> ();
+		            	glPTD.addAll(lPTD);
+		
+		            	lPTD = new ArrayList <ProcessTrackingDetails> ();
+		            	boolean isStatus = false;
+		            	boolean isAssignedTo = false;
+		            	
+		            	for (int i=0; i<glPTD.size(); i++)
+			        		{
+		            		isStatus = false;
+		            		isAssignedTo = false;
+			    			if (statusList.contains(glPTD.get(i).getStatus()))
+			    				isStatus = true;  
+			    			// issue 298
+			    			if (!StringUtils.isNullOrEmpty(assignedTo) && glPTD.get(i).getAssignedTo() != null &&  glPTD.get(i).getAssignedTo().getFullNameByLast().equals(assignedTo))	           
+			    				isAssignedTo = true;
+			    			if (StringUtils.isNullOrEmpty(assignedTo))
+			    				isAssignedTo = true;
+			    			if (isStatus && isAssignedTo)	    				
+			    			    lPTD.add(glPTD.get(i)); 
+			        		}
+		            	   
+		            	glPTD =  new ArrayList <ProcessTrackingDetails> ();
+		            	glPTD.addAll(lPTD);
+		            	lPTD = new ArrayList <ProcessTrackingDetails> ();
+		            	j = 0;
+		            	jobIDList = new ArrayList <String> ();
+		            	// issue 298
+		            	lstPtdIncludingBelow = processTrackingService.loadAllTasksBelowEditedExperiment(gptd.getExperiment().getExpID(), gptd.getAssay().getAssayId() , gptd.getDetailOrder(), null);
+		            	//for ( ProcessTrackingDetails sPTD : lstPtdIncludingBelow)
+		            	for (int i=0; i<lstPtdIncludingBelow.size(); i++)
+			        		{ 
+		            		ProcessTrackingDetails sPTD = lstPtdIncludingBelow.get(i);
+		            		
+			        		jobIDList.add(sPTD.getJobid());
+			        		processTrackingService.initializeProcessKids(sPTD);
+			        		}    
+		            	    
+		            	// issue 298
+		            	j=0;
+		            	
+		            
+		            	List <String> donejobid = new ArrayList <String> ();
+		            	
+		            	for (int i=0; i<glPTDAllExp.size(); i++)              
+			        		{
+		            		if (glPTDAllExp.get(i).getJobid().length()<  7 )
+		            			continue;
+		            		
+		            		if (donejobid.contains(glPTDAllExp.get(i).getJobid()))   
+		                        continue;
+		            		donejobid.add((glPTDAllExp.get(i).getJobid())  ) ;   
+		            		
+		            		
+			        		if (jobIDList.contains(glPTDAllExp.get(i).getJobid()))
+			    				{  
+			        			// added countingindex issue 350
+			        		
+			        			lPTD.add(countingIndex, lstPtdIncludingBelow.get(j));  
+			        			j++;    
+			    				}
+			        		else    
+			        			lPTD.add(countingIndex, glPTDAllExp.get(i));   
+			        		if (glPTDAllExp.get(i).getJobid().length()>= 7 )
+		            			countingIndex++;
+		            		
+			        		}
+		            	glPTDAllExp =  new ArrayList <ProcessTrackingDetails> ();
+		            	glPTDAllExp.addAll(lPTD);
+		
+		            	lPTD = new ArrayList <ProcessTrackingDetails> ();
+		            	j = 0;
+		            	for (int i = 0; i<glPTDAllExp.size(); i++ )       
+			        		{
+		            		isStatus = false;
+		            		isAssignedTo = false;  
+		            		if (statusList.contains(glPTDAllExp.get(i).getStatus()))   
+			    				isStatus = true;       
+			    			// issue 298
+			    			if (!StringUtils.isNullOrEmpty(assignedTo) && glPTDAllExp.get(i).getAssignedTo() != null &&  glPTDAllExp.get(i).getAssignedTo().getFullNameByLast().equals(assignedTo))	           
+			    				isAssignedTo = true;
+			    			if (StringUtils.isNullOrEmpty(assignedTo))
+			    				isAssignedTo = true;
+			    		//	if (isStatus && isAssignedTo)
+			    			if (isStatus)
+			    			    lPTD.add(j++, glPTDAllExp.get(i));  
+			        		} 
+		            	         
+		            	lPTD =processTrackingService.grabNonFinishedProjects(finishedExp, lPTD, false);
+		            	glPTD = processTrackingService.grabNonFinishedProjects(finishedExp, glPTD, false);
+		            
+		            	
+		            	glPTDAllExp =  new ArrayList <ProcessTrackingDetails> ();   
+		            	lPTD = processTrackingService.addBlankLinksToPtdList (lPTD, false); 
+		            	glPTDAllExp.addAll(lPTD);            
+		            	// issue 298
+		            	glPTD = processTrackingService.addBlankLinksToPtdList (glPTD, false); 
+		         	  
+		            	// issue 326
+		            /// definitely	isExpandedMap.put(gptd.getExperiment().getExpID()+ gptd.getAssay().getAssayId(), "+"); // issue 326
+		            	
+		            	glPTDforComments = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), true, null, false, true, true, true, true, false);
+		            	commentStringMap = produceCommentMapForExpAssay (gptd.getExperiment().getExpID(), gptd.getAssay().getAssayId());
+		            	// issue 342
+		            //	glPTD = processTrackingService.grabNonFinishedProjects(finishedExp, glPTD);
+		            //	target.add(progressTrackingAdminDetailPage);
+		            	target.add(progressTrackingAdminDetailPageForm);
+		            	}
+		            	catch (Exception e)
+			            	{
+			            	e.printStackTrace();    
+			            	}
+		            
+			    	
+			    	/// issue 350
+		            	
+		            	
+		            	piDD.feedback.setVisible(false);
+						caDD.feedbackContact.setVisible(false);
+						//exTitle.add(new AttributeModifier("style", "display:none;"));
+						//target.add(progressTrackingAdminDetailPage);    
+						target.add(piDD.feedback);
+						target.add(caDD.feedbackContact);	
+		            	
+		            	
+		            ////////////////////////////	
+		            	
+			    	
+			    	/////////////////////////////////////
+			    	/////////////////////////////////////
+			    	super.close(target, button); 
+			    	batchHighlightMap = producebatchHighlightMap (glPTD) ;// issue 350
+			    	target.add(progressTrackingAdminDetailPageForm);   
+			    	/*MarkupCache.get().clear();
+			    	getMarkupResourceStream(markupContainer, containerClassl) ;
+			    	target.add(gantChart);  */    
+			    	}
+			    	
+				}
+			    @Override
+				public void onConfigure(JQueryBehavior behavior)
+				    {
+					// class options //
+					behavior.setOption("autoOpen", false);
+					behavior.setOption("modal", true);
+					//behavior.setOption("resizable", this.isResizable());
+					behavior.setOption("resizable",false);
+					behavior.setOption("movable", false);
+					behavior.setOption("draggable", false);
+					behavior.setOption("sticky", true);
+					behavior.setOption("width", 1050);
+					behavior.setOption("title", Options.asString(this.getTitle().getObject()));
+					behavior.setOption("height",380);
+					//behavior.setOption("height", 1000);
+				    behavior.setOption("autofocus", true);  
+				    } 
+			    
+			    @Override
+				public Form<?> getForm() 
+					{
+					// TODO Auto-generated method stub
+				    form.setMultiPart(true);
+					return this.form;
+					}
+			    @Override
+				public DialogButton getSubmitButton() 
+			    	{
+					// TODO Auto-generated method stub
+					return this.submitButton;    
+			    	}	 
+			    @Override
+				protected void onOpen(IPartialPageRequestHandler handler)
+					{    
+			    	// issue 303
+			AjaxRequestTarget target = (AjaxRequestTarget) handler;      
+			    	
+			    	String msg = "Hey there";
+			    	String msg2 = "Hello there";
+			    	//gdateOnHoldString    
+			      ////////  ** String changeStyle = "document.getElementById('dateHold').value= '2023-10-31';";
+			    	String changeStyle = "document.getElementById('dateHold').value= '" + gdateOnHoldString + "';";
+			    	String changeStyle2 = "document.getElementById('dateComplete').value= '" + gdateCompletedString + "';";
+			    	
+			    	
+			        target.appendJavaScript( changeStyle );
+			        target.appendJavaScript (changeStyle2 );
+			        /// issue 303 
+			        ////
+			        String changeBackground = "  document.getElementById('dateHold').style.backgroundColor = 'transparent';  " +
+		    	    		"  document.getElementById('dateHold').style.color = 'transparent';  "   + "document.getElementById('dateHold').value= '" +   "';" ;
+			        
+			        String changeBackgroundc = "  document.getElementById('dateComplete').style.backgroundColor = 'transparent';  " +
+		    	    		"  document.getElementById('dateComplete').style.color = 'transparent';  "   + "document.getElementById('dateComplete').value= '" +   "';" ;
+			        
+			        
+			        String listenerstr = "document.getElementById('dateHold').addEventListener('keyup', function(event) { " + 
+		    	    	   	" if (event.keyCode == 13 || event.keyCode == 46) { " + 
+			                  changeBackground + 
+		    		 " } " + 
+				     "});";    
+		    	    
+		    	    target.appendJavaScript(  listenerstr  );   
+		    	    
+		    	    // issue 303
+		    	    String listenerstrc = "document.getElementById('dateComplete').addEventListener('keyup', function(event) { " + 
+		    	    	   	" if (event.keyCode == 13 || event.keyCode == 46) { " + 
+			                  changeBackgroundc + 
+		    		 " } " + 
+				     "});";
+		    	    
+		    	    target.appendJavaScript(  listenerstrc  );   
+			        
+			        
+			        
+			        ////	target.appendJavaScript("alert(' here is change value   ' + document.getElementById('dateHold').value "   + ");");
+					   
+			    // issue 303
+		            if (StringUtils.isNullOrEmpty(gdateOnHoldString)) 
+		        	    target.appendJavaScript( changeBackground  );
+		        	    
+		        	    
+						////////progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.dateFldOnHoldDP.add(new AttributeModifier("style","color : #D3D3D3; background-color:#D3D3D3;")); 
+					  ///////  target.add(editProcessTrackingDetailDialog);
+		            if (StringUtils.isNullOrEmpty(gdateCompletedString)) 
+			    	    target.appendJavaScript(  changeBackgroundc  );
+
+						////////progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.dateFldOnHoldDP.add(new AttributeModifier("style","color : #D3D3D3; background-color:#D3D3D3;")); 
+					}
+			       
+			    @Override
+				public void onClose(IPartialPageRequestHandler handler, DialogButton button) 
+				    {
+					form.setMultiPart(true);
+					AjaxRequestTarget target = (AjaxRequestTarget) handler;
+				    }
+
+				@Override
+				protected void onSubmit(AjaxRequestTarget target, DialogButton button) 
+						    {
+					    	// TODO Auto-generated method stub	
+					    //	target.add(feedback);
+					    	target.add(this);
+					    	target.add(this.form);
+						    }
+						@Override
+						protected void onError(AjaxRequestTarget target, DialogButton button) 
+						    {
+									
+						    }			
+						@Override
+						protected List<DialogButton> getButtons()
+						    {
+							List <DialogButton> dialogButtonList = new ArrayList <DialogButton> ();
+							
+							dialogButtonList.add( new DialogButton("submit3", "Done")) ;
+							//dialogButtonList.get(0).setEnabled(worklist.getOpenForUpdates());
+							return dialogButtonList;
+						    }
+			            }; 
+			
+			
+			            add(editProcessTrackingDetailDialog) ;   
+			
+			
+			
+			//////////////////////////////////editprogress//////////////////////////////////////
+			            ////////////////////////////////////////
+			            //////////////////////////////
 			exTitle= new WebMarkupContainer("exTitle")
 			
 			{
@@ -335,7 +771,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 			modal2.setInitialWidth(1580);
 	        modal2.setInitialHeight(600);
 	        modal2.setWidthUnit("em");
-	        modal2.setHeightUnit("em");   
+	        modal2.setHeightUnit("em");  
 	        // issue 290
 	        /// issue 318
 	        glPTDforComments = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), true, assignedTo, false, inProgress, onHold, true, inQueue, false);
@@ -417,8 +853,14 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 	    		              	glPTD =processTrackingService.grabNonFinishedProjects(finishedExp, glPTD, true);
 	    		            	glPTDAllExp = processTrackingService.grabNonFinishedProjects(finishedExp, glPTDAllExp, true);
 	    		            
-	    		             	
+	    		            	batchHighlightMap = producebatchHighlightMap (glPTD) ;
 	    				        target.add(progressTrackingAdminDetailPageForm);
+	    				        
+	    				        //// issue 350
+	    				        
+	    				        
+	    				        /////
+	    				        
 	    				        } 
 	    				    catch (Exception e) 
 	    				        { 				        
@@ -647,160 +1089,8 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 			        }  }); 
 		        
 	        //////////////////////
-			
-	        modal2.setWindowClosedCallback(new ModalWindow.WindowClosedCallback()
-	        	{
-	            public void onClose(AjaxRequestTarget target)
-	            	{
-	            	didOnClose = true;     
-	            	////commentStringMap = produceCommentMap ();  
-	            	if (callingLink.equals("projectDetails"))        
-	            	    return;
-	            	    
-	            	List <ProcessTrackingDetails> lPTD = new ArrayList <ProcessTrackingDetails> ();
-	            	gptd = processTrackingService.loadById(gJobId);
-	            	processTrackingService.initializeProcessKids(gptd);
-	            	
-	            	// issue 318 put in up to date assigned to 
-	            	for (int dateAssignedIdx=0; dateAssignedIdx<glPTD.size(); dateAssignedIdx++)
-	        			{
-	        		    if (glPTD.get(dateAssignedIdx).getJobid().length() < 7 )
-	        			   continue;
-	        		 
-		                if (glPTD.get(dateAssignedIdx).getJobid().equals(gptd.getJobid()))
-		        		   {
-		        		   glPTD.get(dateAssignedIdx).setAssignedTo(gptd.getAssignedTo());	        		    	
-		        		   break;
-		        		   }     
-	        		    
-	        			}         	
-	            	//////////////////////////////////////////
-	            	
-	    
-	            	// issue 298
-	    			List <ProcessTrackingDetails> lstPtdIncludingBelow = processTrackingService.loadAllTasksBelowEditedExperiment(gptd.getExperiment().getExpID(), gptd.getAssay().getAssayId() , gptd.getDetailOrder(), assignedTo);
-	            	List <String> jobIDList = new ArrayList <String> ();
-	            	int j = 0;
-	            	for ( ProcessTrackingDetails sPTD : lstPtdIncludingBelow)
-	            		{            		
-	            		jobIDList.add(sPTD.getJobid());
-	            		processTrackingService.initializeProcessKids(sPTD);
-	            		}    
-	            	/// issue 290
-	            	List <String> statusList = new ArrayList <String> ();
-	            	if (completed)
-	            		statusList.add("Completed");
-	             	if (inQueue)
-	            		statusList.add("In queue");
-	             	if (inProgress)
-	            		statusList.add("In progress");
-	             	if (onHold)
-	            		statusList.add("On hold");      
-	             	   
-	            	for (int i=0; i<glPTD.size(); i++)
-	            		{
-	            		    
-	            		if (jobIDList.contains(glPTD.get(i).getJobid()))
-	        				{            		
-	            			lPTD.add(lstPtdIncludingBelow.get(j));  
-	            			j++;    
-	        				}
-	            		else 
-	            			lPTD.add(glPTD.get(i));    
-	            		}
-	            	
-	            	glPTD =  new ArrayList <ProcessTrackingDetails> ();
-	            	glPTD.addAll(lPTD);
-	
-	            	lPTD = new ArrayList <ProcessTrackingDetails> ();
-	            	boolean isStatus = false;
-	            	boolean isAssignedTo = false;
-	            	
-	            	for (int i=0; i<glPTD.size(); i++)
-		        		{
-	            		isStatus = false;
-	            		isAssignedTo = false;
-		    			if (statusList.contains(glPTD.get(i).getStatus()))
-		    				isStatus = true;  
-		    			// issue 298
-		    			if (!StringUtils.isNullOrEmpty(assignedTo) && glPTD.get(i).getAssignedTo() != null &&  glPTD.get(i).getAssignedTo().getFullNameByLast().equals(assignedTo))	           
-		    				isAssignedTo = true;
-		    			if (StringUtils.isNullOrEmpty(assignedTo))
-		    				isAssignedTo = true;
-		    			if (isStatus && isAssignedTo)	    				
-		    			    lPTD.add(glPTD.get(i)); 
-		        		}
-	            	   
-	            	glPTD =  new ArrayList <ProcessTrackingDetails> ();
-	            	glPTD.addAll(lPTD);
-	            	lPTD = new ArrayList <ProcessTrackingDetails> ();
-	            	j = 0;
-	            	jobIDList = new ArrayList <String> ();
-	            	// issue 298
-	            	lstPtdIncludingBelow = processTrackingService.loadAllTasksBelowEditedExperiment(gptd.getExperiment().getExpID(), gptd.getAssay().getAssayId() , gptd.getDetailOrder(), null);
-	            	for ( ProcessTrackingDetails sPTD : lstPtdIncludingBelow)
-		        		{            		
-		        		jobIDList.add(sPTD.getJobid());
-		        		processTrackingService.initializeProcessKids(sPTD);
-		        		}
-	            	    
-	            	// issue 298
-	            	j=0;
-	            	for (int i=0; i<glPTDAllExp.size(); i++)              
-		        		{
-		        		if (jobIDList.contains(glPTDAllExp.get(i).getJobid()))
-		    				{  
-		        			
-		        			lPTD.add(i, lstPtdIncludingBelow.get(j));  
-		        			j++;    
-		    				}
-		        		else    
-		        			lPTD.add(i, glPTDAllExp.get(i));  
-		        		}
-	            	glPTDAllExp =  new ArrayList <ProcessTrackingDetails> ();
-	            	glPTDAllExp.addAll(lPTD);
-	
-	            	lPTD = new ArrayList <ProcessTrackingDetails> ();
-	            	j = 0;
-	            	for (int i = 0; i<glPTDAllExp.size(); i++ )       
-		        		{
-	            		isStatus = false;
-	            		isAssignedTo = false;  
-	            		if (statusList.contains(glPTDAllExp.get(i).getStatus()))   
-		    				isStatus = true;       
-		    			// issue 298
-		    			if (!StringUtils.isNullOrEmpty(assignedTo) && glPTDAllExp.get(i).getAssignedTo() != null &&  glPTDAllExp.get(i).getAssignedTo().getFullNameByLast().equals(assignedTo))	           
-		    				isAssignedTo = true;
-		    			if (StringUtils.isNullOrEmpty(assignedTo))
-		    				isAssignedTo = true;
-		    		//	if (isStatus && isAssignedTo)
-		    			if (isStatus)
-		    			    lPTD.add(j++, glPTDAllExp.get(i));  
-		        		} 
-	            	         
-	            	lPTD =processTrackingService.grabNonFinishedProjects(finishedExp, lPTD, false);
-	            	glPTD = processTrackingService.grabNonFinishedProjects(finishedExp, glPTD, false);
-	            
-	            	
-	            	glPTDAllExp =  new ArrayList <ProcessTrackingDetails> ();   
-	            	lPTD = processTrackingService.addBlankLinksToPtdList (lPTD, false); 
-	            	glPTDAllExp.addAll(lPTD);            
-	            	// issue 298
-	            	glPTD = processTrackingService.addBlankLinksToPtdList (glPTD, false); 
-	         	  
-	            	// issue 326
-	            /// definitely	isExpandedMap.put(gptd.getExperiment().getExpID()+ gptd.getAssay().getAssayId(), "+"); // issue 326
-	            	
-	            	glPTDforComments = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), true, null, false, true, true, true, true, false);
-	            	commentStringMap = produceCommentMapForExpAssay (gptd.getExperiment().getExpID(), gptd.getAssay().getAssayId());
-	            	// issue 342
-	            //	glPTD = processTrackingService.grabNonFinishedProjects(finishedExp, glPTD);
-	            //	target.add(progressTrackingAdminDetailPage);
-	            	target.add(progressTrackingAdminDetailPageForm);
-	            	}
-	        	}); 
-	        	
-	        add(modal2);       
+	 	
+	       add(modal2);       
 	        
 	        
 	    	add( new AjaxLink<Void>("close")
@@ -874,13 +1164,13 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 				    		}
 			        	
 			        	//// issue 318 	
-						private  AjaxButton buildExpandCommentsButtonBlank(String id)    
+						private  AjaxLink buildExpandCommentsButtonBlank(String id)    
 							{
-							AjaxButton lnkButton;
-							lnkButton  = new AjaxButton (id)
+							AjaxLink lnkButton;
+							lnkButton  = new AjaxLink<Void> (id)
 							    {
 							    @Override
-							    public void onSubmit(AjaxRequestTarget target)
+							    public void onClick(AjaxRequestTarget target)
 							    	{
 							    	
 							    	
@@ -899,18 +1189,17 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 			        	
 			        	
 						public void populateItem(final ListItem listItem)    
-							{	
+							{
 							Label assayIDLabel;						
 						    listItem.setEscapeModelStrings(false) ;        
 							final ProcessTrackingDetails procTracDetails = (ProcessTrackingDetails) listItem.getModelObject();							     
 							AjaxLink exAssayLink;
 							AjaxLink commentExpandLink;
-							AjaxButton commentExpandLinkButton;
-							
+							AjaxLink commentExpandLinkButton;
 							// issue 318
 							tdContactWM = new WebMarkupContainer("tdContact")
 									{
-								
+								   
 									};
 							tdServiceWM = new WebMarkupContainer("tdService")
 									{
@@ -1041,7 +1330,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 							final Project withDocs = projectService.loadById(procTracDetails.getExperiment().getProject().getProjectID());
 							tdServiceWM.add(clabel4 = new Label("serviceRequest", new Model(serviceRequestMap.get(procTracDetails.getExperiment().getExpID()))));
 							    
-						    listItem.add(exAssayLink = buildLinkExp("eLink", modal2, withDocs, procTracDetails.getExperiment().getExpID() ));
+						     listItem.add(exAssayLink = buildLinkExp("eLink", modal2, withDocs, procTracDetails.getExperiment().getExpID() ));
 							// issue 290
 							//// 318 listItem.add(assayIDLabel = new Label("assayID", new Model(procTracDetails.getAssay().getAssayId())));
 						    listItem.add(assayIDLabel = new Label("assayID", new Model(assayShortHandMap.get(procTracDetails.getAssay().getAssayId()))));
@@ -1052,7 +1341,25 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 							assayIDLabel.add(AttributeModifier.replace("title",     procTracDetails.getAssay().getAssayName()    ));						
 							//listItem.add(new Label("taskdescription", new Model(procTracDetails.getProcessTracking().getTaskDesc())));
 							tdDescription.add(clabel20 =new Label("taskdescription", new Model(!edu.umich.brcf.shared.util.io.StringUtils.isEmptyOrNull(procTracDetails.getAlternateName()) ?  procTracDetails.getAlternateName()     :              procTracDetails.getProcessTracking().getTaskDesc())));				
-			                tdDateStarted.add(new Label("dateStarted", new Model( procTracDetails.convertToDateString( procTracDetails.getDateStarted() ))));
+			                
+							////
+							/// issue 350
+							///
+							
+							         
+							
+							// issue 350     
+					
+							if  ( (!edu.umich.brcf.shared.util.io.StringUtils.isEmptyOrNull(procTracDetails.getAlternateName())) && batchHighlightMap.get(procTracDetails.getExperiment().getExpID() +procTracDetails.getAssay().getAssayId() +  procTracDetails.getAlternateName().substring(procTracDetails.getAlternateName().lastIndexOf("-B")) ) != null									
+									
+									&& batchHighlightMap.get(procTracDetails.getExperiment().getExpID() +procTracDetails.getAssay().getAssayId() +  procTracDetails.getAlternateName().substring(procTracDetails.getAlternateName().lastIndexOf("-B")) ).equals(procTracDetails.getProcessTracking().getTaskDesc())
+									)
+							        {
+								    clabel20.add(new AttributeModifier("style", "color:blue;"));	    
+								    tdDescription.add(new AttributeModifier("style", "background-color:white;"));
+							        }
+							//System.out.println("here is map from populate:" + batchHighlightMap.size());      
+							tdDateStarted.add(new Label("dateStarted", new Model( procTracDetails.convertToDateString( procTracDetails.getDateStarted() ))));
 			                tdDateCompleted.add(clabel7 = new Label("datecompleted", new Model( procTracDetails.convertToDateString( procTracDetails.getDateCompleted() ))));	
 							/////listItem.add(new Label("assignedto", new Model( procTracDetails.getAssignedTo().getFullName())));
 							
@@ -1068,9 +1375,9 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 							cLabel.add(AttributeModifier.replace("title",     edu.umich.brcf.shared.util.io.StringUtils.isEmptyOrNull(procTracDetails.getComments()) ? "" :   procTracDetails.getComments()       )); 
 							listItem.add(new Label("status", new Model(procTracDetails.getStatus())));		
 							listItem.add(editAjaxLink = buildLinkToEditTracking("editTrackingAdmin",procTracDetails,modal2));	
-							listItem.add(deleteButton = buildLinkToDeleteTracking("deleteTrackingAdmin",procTracDetails,modal2));	
+							listItem.add(deleteAjaxLink = buildLinkToDeleteTracking("deleteTrackingAdmin",procTracDetails,modal2));	
 							editAjaxLink.add(editLabel = new Label("editLabel", new Model("edit")));
-							deleteButton.add(deleteLabel = new Label("deleteLabel", new Model("delete")));
+							deleteAjaxLink.add(deleteLabel = new Label("deleteLabel", new Model("delete")));
 							deleteLabel.setEscapeModelStrings(false);
 							expAssayStr = procTracDetails.getExperiment().getExpID() + procTracDetails.getAssay().getAssayId() ;
 							indexForDetail++;
@@ -1085,19 +1392,20 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 	
 	
 	
-	private  AjaxButton buildExpandCommentsButton(String id, String expID, String assayId)    
+	private  AjaxLink buildExpandCommentsButton(String id, String expID, String assayId)    
 	{
 	
-	lnkButton  = new AjaxButton (id)
+	lnkButton  =  new AjaxLink<Void> (id)
 	    {
 	    @Override
-	    public void onSubmit(AjaxRequestTarget target)
+	    public void onClick(AjaxRequestTarget target)
 	    	{   
+	    	   
 	    	String lcommentsForExpAssay = "";
 	    	gExpAssay = expID + assayId;
 	    	// issue 123
 	    	Iterator it = isExpandedMap.entrySet().iterator(); 
-	    	while (it.hasNext()) 
+	    	while (it.hasNext())    
 				{ 
 			    Map.Entry pairs = (Map.Entry)it.next(); 
 			    if ( pairs.getKey().equals(expID + assayId))
@@ -1105,8 +1413,8 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 			    	String expandIndicator = isExpandedMap.get(expID + assayId).equals("+") ? "-" : "+";
 			    	isExpandedMap.put(expID + assayId, expandIndicator);
                     break;
-			        }
-				}
+			        }   
+				}   
 	    	        
 	    	if (isExpandedMap.get(expID + assayId).equals("+"))	
 	    		  commentStringMap.put (expID+ assayId , commentStringMap.get(expID + assayId).length() <= 35 ? commentStringMap.get(expID + assayId) : commentStringMap.get(expID + assayId).substring(0, 35));
@@ -1132,6 +1440,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
     } 
 		   
 	// issue 94	
+	 
 	private AjaxLink buildLinkToEditTracking(final String id, final ProcessTrackingDetails ptd, final ModalWindow modal1 ) 
 		{
 		// issue 39
@@ -1148,12 +1457,67 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 				// issue 328
 				String scrollString   =  " var elem = document.getElementById(\"scrollContainer\"); var elem2 = document.getElementById(\"secondaryScroll\");var scrollPosition = elem.scrollTop; var scrollPosition2=elem2.scrollTop; sessionStorage.setItem(\"scrollPosition\", scrollPosition); sessionStorage.setItem(\"scrollPosition2\", scrollPosition2);";       
 				target.appendJavaScript( scrollString );	
-				modal1.setPageCreator(new ModalWindow.PageCreator()
+				/* modal1.setPageCreator(new ModalWindow.PageCreator()
 					{
 					public Page createPage() {   return setPage(id, modal1, ptd);   }
 					});	
-				    	modal1.show(target); 
+				    	modal1.show(target); */
+				
 				    	callingLink = "editTrackingDetails";
+				    	
+				  /////////////////////////////////////////////////////////////////////
+				    	
+				    	
+				    	processTrackingService.initializeProcessKids(ptd);
+						
+						// issue 292
+				    	progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.maxCompltDate = (processTrackingService.grabMaxCompletedDate 
+						         (ptd.getExperiment().getExpID(), ptd.getAssay().getAssayId(),  ptd.getDetailOrder()));  
+						progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.maxOnHoldDate = (processTrackingService.grabMaxOnHoldDate 
+								(ptd.getExperiment().getExpID(),  ptd.getAssay().getAssayId(), ptd.getDetailOrder()));  
+                         
+						
+						progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.setProcessTrackingDetailsDTO(ProcessTrackingDetailsDTO.instance(ptd));     
+				        progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.taskDescDD.setDefaultModelObject(  StringUtils.isNullOrEmpty(ptd.getAlternateName())    ?    ptd.getProcessTracking().getTaskDesc() : ptd.getAlternateName() );
+				       // progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.dateFld.setDefaultModelObject(progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.processTrackingDetailsDTO.getDateCompleted());
+				        progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.dateFldStarted.setDefaultModelObject(progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.processTrackingDetailsDTO.getDateStarted());
+				        
+				        progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.userNamesDD.setDefaultModelObject(ptd.getAssignedTo().getFullNameByLast());
+				        progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.statusDD.setDefaultModelObject(ptd.getStatus());
+				        progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.daysExpectedDD.setDefaultModelObject(ptd.getDaysExpected());
+				        progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.editProcessTrackingDetailDialogForm.textAreaNotes.setDefaultModelObject(ptd.getComments());
+				             
+				        
+				        progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.setProcessTrackingDetailsDTO(ProcessTrackingDetailsDTO.instance(ptd));   
+				          
+				        target.add(progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog);
+				        // issue 344
+				        progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.processTrackingDetailsDTO.setAlternateName(ptd.getAlternateName());
+				        progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.processTrackingDetailsDTO.setTaskDesc(ptd.getProcessTracking().getTaskDesc());
+				        
+				        progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.processTrackingDetailsDTO.setAssignedTo(ptd.getAssignedTo().getFullNameByLast()); 
+				        progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.processTrackingDetailsDTO.setStatus(ptd.getStatus()); 
+				        progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.processTrackingDetailsDTO.setDaysExpected(ptd.getDaysExpected()); 
+				        progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.processTrackingDetailsDTO.setDateOnHold(ptd.convertToDateString(ptd.getDateOnHold()));							        
+				        progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.processTrackingDetailsDTO.setDetailOrder ( (ptd.getDetailOrder()));
+				        if (ptd.getDateOnHold() != null)
+						     gdateOnHoldString =   progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.editProcessTrackingDetailDialogForm.parseDateToyyyymmdd(progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.processTrackingDetailsDTO.getDateOnHold());
+						else 
+							gdateOnHoldString = "";
+						
+						if (ptd.getDateCompleted() != null)
+						     gdateCompletedString =   progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.editProcessTrackingDetailDialogForm.parseDateToyyyymmdd(progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.processTrackingDetailsDTO.getDateCompleted());
+						else 
+							gdateCompletedString = "";   
+				       
+						progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.taskDescDD.setDefaultModelObject(ptd.getProcessTracking().getTaskDesc());
+						progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.lbatchLabel.setDefaultModelObject(StringUtils.isNullOrEmpty(ptd.getAlternateName())? "" : ptd.getAlternateName().substring( ptd.getAlternateName().indexOf("-B")    )   );
+				        progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.open(target);	
+				    	
+				    	
+				  /////////////////////////////////////////////////////////////////////  	
+				    	
+				    	
 				    	
 				}
 			};
@@ -1162,6 +1526,9 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 		
 		return lnk;
 		} 
+	
+	
+	
 	
 	/// issue 290
 	private AjaxLink buildLinkToEditTrackingBlank (final String id ) 
@@ -1178,13 +1545,13 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 	return lnk;
 	}
 
-	private AjaxButton buildLinkToDeleteTracking(final String id, final ProcessTrackingDetails ptd, final ModalWindow modal1 ) 
+	private AjaxLink buildLinkToDeleteTracking(final String id, final ProcessTrackingDetails ptd, final ModalWindow modal1 ) 
 		{
 		// issue 39
-		 AjaxButton lnkbtn =  new AjaxButton (id)
+		 AjaxLink lnkbtn =  new AjaxLink<Void> (id)
 			{		
 			@Override
-			public void onSubmit(AjaxRequestTarget target)
+			public void onClick(AjaxRequestTarget target)
 				{
 				gPtd = ptd;
 				gJobId = ptd.getJobid();
@@ -1751,6 +2118,32 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 			commentStringMap.put(expStr + assayStr, commentsForExpAssay);
 			return commentStringMap;      
 			}
+		 
+		 /////////////////////////////////////////////
+		 ///// issue 350
+		 /////////////////////////////////////////////
+		 
+		    
+		 public Map <String, String> producebatchHighlightMap (List <ProcessTrackingDetails> glPTD)
+		 	{	
+			 Map<String, String> lbatchHighlightMap = new HashMap <String, String> (); 
+			 for (ProcessTrackingDetails lptd:  glPTD)
+				{
+				if (lptd.getJobid().length()< 7)
+					continue;
+				if (edu.umich.brcf.shared.util.io.StringUtils.isEmptyOrNull(lptd.getAlternateName()))
+					continue;
+				String highlightTag = 	lbatchHighlightMap.get(lptd.getExperiment().getExpID() +lptd.getAssay().getAssayId() +  lptd.getAlternateName().substring(lptd.getAlternateName().lastIndexOf("-B")) );
+				if ( highlightTag == null) 
+					lbatchHighlightMap.put(lptd.getExperiment().getExpID() +lptd.getAssay().getAssayId() +  lptd.getAlternateName().substring(lptd.getAlternateName().lastIndexOf("-B")) , lptd.getProcessTracking().getTaskDesc());
+				}
+			 
+			 
+			 
+			 return lbatchHighlightMap;
+			 
+		 	}
+		 
 		 
 		 
 	}

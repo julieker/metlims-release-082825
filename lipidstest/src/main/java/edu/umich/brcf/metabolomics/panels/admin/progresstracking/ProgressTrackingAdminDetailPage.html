@@ -34,8 +34,12 @@
 
 -->
 
-
-
+<script>
+$('html, body').on('dragstart', function (e)
+{
+  e.preventDefault();   
+});
+</script>
 
 <style> 
 table.scroll {
@@ -164,8 +168,13 @@ th:first-child div{
 <body >
   <form wicket:id = "progressTrackingAdminDetailPageForm" >
 
-	   
+	     
 	    <div wicket:id="modal2"></div>
+	    
+	    
+	    
+	    
+	    
 		 <div id="secondaryScroll" style="overflow-y: auto; height : 100%; width : 96%; padding-right : 10px;">
 			<!-- 
 			<br>
@@ -294,7 +303,13 @@ th:first-child div{
 <section class="">
   
   <div id="scrollContainer" class="container">
+   
 
+       <div draggable="false"  ondragover="event.preventDefault()"   wicket:id="editProgressDialog">[dialog]</div>
+       
+   
+   
+       
      <table id="scrollTable">   
      
        <thead>
@@ -377,6 +392,8 @@ th:first-child div{
        -->
         
         <tr id="savescroll" style = "height:10px;" wicket:id = "trackingDetail" >
+       
+       
        
        <!--  
         <td><span wicket:id = "wfDesc">Huckleberry Finn</span></td>
