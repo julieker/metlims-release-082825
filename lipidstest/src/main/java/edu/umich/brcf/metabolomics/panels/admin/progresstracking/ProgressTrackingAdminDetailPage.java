@@ -874,6 +874,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 				public void onUpdate(AjaxRequestTarget target)
 					{
 					glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue,false, piDD.userNameField.getDefaultModelObjectAsString(),   caDD.userNameField.getDefaultModelObjectAsString(), finishedExp);
+					batchHighlightMap = producebatchHighlightMap (glPTD) ;
 					target.add(progressTrackingAdminDetailPage);
 					}
 				});
@@ -889,6 +890,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 					{
 	  
 					glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false, piDD.userNameField.getDefaultModelObjectAsString(), caDD.userNameField.getDefaultModelObjectAsString(), finishedExp);
+					batchHighlightMap = producebatchHighlightMap (glPTD) ;
 					target.add(progressTrackingAdminDetailPage);
 					}
 				});
@@ -909,6 +911,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 			public void onUpdate(AjaxRequestTarget target)
 				{ 
 				glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false, piDD.userNameField.getDefaultModelObjectAsString(), caDD.userNameField.getDefaultModelObjectAsString(), finishedExp);
+				batchHighlightMap = producebatchHighlightMap (glPTD) ;
 				target.add(progressTrackingAdminDetailPage);
 				
 				}
@@ -919,6 +922,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 			public void onUpdate(AjaxRequestTarget target)
 				{ 
 				glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false, piDD.userNameField.getDefaultModelObjectAsString(), caDD.userNameField.getDefaultModelObjectAsString(), finishedExp);
+				batchHighlightMap = producebatchHighlightMap (glPTD) ;
 				target.add(progressTrackingAdminDetailPage);   
 				}
 			});  
@@ -937,7 +941,9 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 						piDD.feedback.setVisible(false);
 						caDD.feedbackContact.setVisible(false);
 						exTitle.add(new AttributeModifier("style", "display:none;"));
-						target.add(progressTrackingAdminDetailPage);    
+						batchHighlightMap = producebatchHighlightMap (glPTD) ;
+						target.add(progressTrackingAdminDetailPage);  
+						
 						target.add(piDD.feedback);
 						target.add(caDD.feedbackContact);
 						}
@@ -957,6 +963,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 						piDD.feedback.setVisible(false);
 						caDD.feedbackContact.setVisible(false);
 						exTitle.add(new AttributeModifier("style", "display:none;"));
+						batchHighlightMap = producebatchHighlightMap (glPTD) ;
 						target.add(progressTrackingAdminDetailPage);
 						target.add(piDD.feedback);
 						target.add(caDD.feedbackContact);
@@ -973,10 +980,13 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 				public void onUpdate(AjaxRequestTarget target)
 					{  
 					glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false, piDD.userNameField.getDefaultModelObjectAsString(),   caDD.userNameField.getDefaultModelObjectAsString(), finishedExp);
+					batchHighlightMap = producebatchHighlightMap (glPTD) ;
 					target.add(progressTrackingAdminDetailPage);  
 					}
 				});
-	        add(new Label("titleLabel", "View/Edit Workflows"));        
+	        add(new Label("titleLabel", "View/Edit Workflows"));    
+	        // issue 350
+	        batchHighlightMap = producebatchHighlightMap (glPTD) ;
 	    	userNamesDD= new DropDownChoice("assignedTo", new PropertyModel<String>(this, "assignedTo"),   new ArrayList <String> ())
 			    {
 				
@@ -1641,8 +1651,9 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 		    	    	////don't always have completed flag    completed = false;
 		    	    	// issue 333
 		    	    	glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false, piDD.userNameField.getDefaultModelObjectAsString(),   caDD.userNameField.getDefaultModelObjectAsString(), finishedExp) ;
-		    	    	target.add(userNamesDD);      
-		    	    			        	    	
+		    	    	target.add(userNamesDD); 
+		    	    	// issue 350
+		    	    	batchHighlightMap = producebatchHighlightMap (glPTD) ;		        	    	
 		    	    	target.add(completedCheckBox);
 		    	    	target.add(progressTrackingAdminDetailPage);
 		    	    	break;    
@@ -1651,6 +1662,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 		    	    	break;   
 		    	    case "updateInProgress" :
 		    	    	glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, true, true, false, piDD.userNameField.getDefaultModelObjectAsString(),   caDD.userNameField.getDefaultModelObjectAsString(), finishedExp);
+		    	    	batchHighlightMap = producebatchHighlightMap (glPTD) ;// issue 350
 		    	    	target.add(progressTrackingAdminDetailPage);
 		    	    	// issue 273
 		    	    case "updateExperiment" :            
@@ -1689,6 +1701,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 		    	    	//assayDescDD.setChoices (processTrackingService.allAssayNamesForExpIdInTracking(expID, false));
 		    	    	assayDescDD.setChoices (newAliquotList);
 		    	    	assayDescID = " " ;
+		    	    	batchHighlightMap = producebatchHighlightMap (glPTD) ;// issue 350
 		    	    	target.add(assayDescDD);
 		    	    	target.add(progressTrackingAdminDetailPage);
 		    	    	break;
@@ -1709,7 +1722,9 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 		    	    		target.add(assayDescDD);
 		    	    		}    
 						// issue 333 
+						 
 						glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false, piDD.userNameField.getDefaultModelObjectAsString(),   caDD.userNameField.getDefaultModelObjectAsString(), finishedExp);
+						batchHighlightMap = producebatchHighlightMap (glPTD) ;// issue 350
 						target.add(progressTrackingAdminDetailPage);
 						
 						break;	 
