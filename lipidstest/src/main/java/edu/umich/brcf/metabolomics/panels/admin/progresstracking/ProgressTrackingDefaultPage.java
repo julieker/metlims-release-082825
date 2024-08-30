@@ -930,7 +930,8 @@ public class ProgressTrackingDefaultPage extends WebPage
 					lilProcessTrackingDetailsDTO.setAssayID(StringParser.parseId(assayDescDD.getDefaultModelObjectAsString()));
 					lilProcessTrackingDetailsDTO.setComments(commentTextAreaList.get(index).getDefaultModelObjectAsString());
 					//// issue 273
-					if (idxx == 1)
+					///// issue 355
+					if (idxx == 1)   
 					    {
 						// issue 301
 						lilProcessTrackingDetailsDTO.setStatus("Completed");
@@ -940,9 +941,9 @@ public class ProgressTrackingDefaultPage extends WebPage
 						}
 					 
 					else if (idxx == 2)
-						lilProcessTrackingDetailsDTO.setStatus("In progress");
-					else 
 						lilProcessTrackingDetailsDTO.setStatus("In queue");
+					else 
+						lilProcessTrackingDetailsDTO.setStatus("Upcoming");
 					totalDaysExpectedToSpan = totalDaysExpectedToSpan + Integer.parseInt(daysExpectedDDLList.get(index).getDefaultModelObjectAsString());
 					theDtoList.add(lilProcessTrackingDetailsDTO);
 					

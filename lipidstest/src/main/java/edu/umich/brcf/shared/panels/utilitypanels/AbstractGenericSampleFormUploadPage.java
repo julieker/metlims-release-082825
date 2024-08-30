@@ -293,7 +293,9 @@ public abstract class AbstractGenericSampleFormUploadPage extends WebPage
 						lilProcessTrackingDetailsDTO.setComments(" ");
 						// issue 273
 						// issue 301
-						if (idx == 0)
+						
+						// issue 355
+						if (idx == 0)      
 							{
 							lilProcessTrackingDetailsDTO.setStatus("Completed");
 							Calendar todayCal = Calendar.getInstance();
@@ -302,9 +304,9 @@ public abstract class AbstractGenericSampleFormUploadPage extends WebPage
 							}
 						
 						else if (idx == 1)
-							lilProcessTrackingDetailsDTO.setStatus("In progress");
+							lilProcessTrackingDetailsDTO.setStatus("In queue");  // issue 355
 						else
-							lilProcessTrackingDetailsDTO.setStatus("In queue");
+							lilProcessTrackingDetailsDTO.setStatus("Upcoming");   // issue 355
 						totalDaysExpectedToSpan = totalDaysExpectedToSpan + Integer.parseInt(tobj[8].toString());
 						theDtoList.add(lilProcessTrackingDetailsDTO);	
 						idx++;

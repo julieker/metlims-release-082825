@@ -250,12 +250,12 @@ public class EditProcessTrackingDetailDialog extends AbstractFormDialog
 			/////
 		  // setDefaultModel(new CompoundPropertyModel<ProcessTrackingDetails>(ptd));
 			 setDefaultModel(new CompoundPropertyModel<ProcessTrackingDetailsDTO>(lprocessTrackingDetailsDTO));
-			statusDD = new DropDownChoice("status",  Arrays.asList(new String[] { "On hold", "In progress", "Completed", "In queue"
+			statusDD = new DropDownChoice("status",  Arrays.asList(new String[] {"Upcoming",  "On hold", "In progress", "Completed", "In queue"
                    })) // issue 199
 
 					{    
 					
-					};
+					};    //issue 355
 			
 			add(lbatchLabel = new Label("lbatch", !StringUtils.isNullOrEmpty(processTrackingDetailsDTO.getAlternateName()) ?  processTrackingDetailsDTO.getAlternateName().substring(processTrackingDetailsDTO.getAlternateName().indexOf("-B")) : "" ));
 			statusDD.setOutputMarkupId(true);   
@@ -696,6 +696,16 @@ public class EditProcessTrackingDetailDialog extends AbstractFormDialog
 							String dateStartedString = lsdf.format(ptd.getDateStarted().getTime());
 							processTrackingService.doMoveAhead(ptd.getWorkflow().getWfID(), ptd.getExperiment().getExpID(), ptd.getAssay().getAssayId(), amountToMove, ptd.getDetailOrder(), lStatus,dateStartedString);
 							}
+						
+						
+						// issue 355
+						 if (ptd.getStatus().equals("In progress") )
+						 	{
+							SimpleDateFormat lsdf = new SimpleDateFormat("MM/dd/yyyy");
+						    String dateCompletedString = null;
+							processTrackingService.doMoveAhead(ptd.getWorkflow().getWfID(), ptd.getExperiment().getExpID(), ptd.getAssay().getAssayId(), amountToMove, ptd.getDetailOrder(), lStatus,dateCompletedString);
+						 	}    
+						
 						
 						// issue 292
 						

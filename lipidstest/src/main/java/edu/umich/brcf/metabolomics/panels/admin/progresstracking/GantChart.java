@@ -82,6 +82,7 @@ public class GantChart extends WebPage implements IMarkupResourceStreamProvider
 	AjaxCheckBox completedCheckBox; //issue 305
 	AjaxCheckBox allExpChkBox;
 	AjaxCheckBox inQueueCheckBox;
+	AjaxCheckBox upcomingcheckBox;
 	IndicatingAjaxLink ganttDateLink;
 	WebMarkupContainer container;
 	WebMarkupContainer containerAliquot;
@@ -112,6 +113,8 @@ public class GantChart extends WebPage implements IMarkupResourceStreamProvider
 	boolean isInQueue = true;
 	boolean allExpAssay = true; 
 	boolean isAllExp = true;
+	boolean isUpcoming = true; // issue 355
+	
 	int gIndex = 0;
 	int ggIndex = 0;
 	ModalWindow modal2 =new ModalWindow("modal2");;
@@ -156,6 +159,20 @@ public void setIsInProgress(boolean isInProgress)
 	{
 	this.isInProgress = isInProgress;	
 	}
+
+// issue 355
+public boolean getIsUpcoming ()
+	{
+	return isUpcoming;
+	}
+
+public void setIsUpcoming(boolean isUpcoming)
+	{
+	this.isUpcoming= isUpcoming;	
+	}
+
+
+
 
 // issue 305
 public boolean getIsCompleted ()
@@ -217,16 +234,17 @@ public IResourceStream getMarkupResourceStream(MarkupContainer container, Class<
 	List <String> monthStrList =  new ArrayList  <String> ();
 	List <String> todayStrList = new ArrayList  <String> ();
 	// issue 305
-	nList = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), allExpAssay, assignedTo, isCurrent, isInProgress, isOnHold, isCompleted, isInQueue, true );   
+	// issue 355
+	nList = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), allExpAssay, assignedTo, isCurrent, isInProgress, isOnHold, isCompleted, isInQueue, true, null, null, false, isUpcoming );   
 //	nList = processTrackingService.loadAllTasksAssigned("EX01391", StringParser.parseId(assayDescID), false, assignedTo, isCurrent, isInProgress, isOnHold, isCompleted, isInQueue, true );   
 	/// if (nList.size() == 0 )
    ////      return new StringResourceStream(" ");  
 	int ii = 0; 
-	if (isCurrent)    
+	if (isCurrent)           
 		{
 		dateStartingPointIndex = 0;    
 		Calendar curdate = Calendar.getInstance();
-		currentList = new ArrayList <ProcessTrackingDetails> ();
+		currentList = new ArrayList <ProcessTrackingDetails> ();    
 		for (ProcessTrackingDetails lilp : nList)
 			{
 			// issue 305
@@ -507,6 +525,10 @@ public IResourceStream getMarkupResourceStream(MarkupContainer container, Class<
 			    daysBetween = ChronoUnit.DAYS.between(nList.get(i).getDateStarted().toInstant(), nList.get(i).getDateCompleted().toInstant());		  	
 	  	    }	    
 		 String showit;
+		 
+		 
+		 /////////   in progress style
+		 ////////
 		 if (indexxofDate <0)
 		 	 {
 			 str = str + 
@@ -528,6 +550,40 @@ public IResourceStream getMarkupResourceStream(MarkupContainer container, Class<
 				 "    border-right: 1px solid rgba(0, 0, 0, 0.3); height: 5px;" +
 				 "  }" ;
 		 
+		///////////////////// 
+		 
+		 
+		 
+	/////////   in upcoming style issue 355
+			 ////////
+			 if (indexxofDate <0)
+			 	 {
+				 str = str + 
+				  "  ul .chart-li-upcoming" + (i) +  "{" +
+				  "    grid-column:" +  "0" + "/" + "0" +   "; grid-row:2; " ;
+				  showit =  "  ul .chart-li-" + (i) +  "{" +
+						  "    grid-column:" +  "0" + "/" + "0" +    "; grid-row:2; " ;
+			 	 }
+			 else
+				 {
+				 
+				 str = str + 
+				 "  ul .chart-li-upcoming-" + (i) +  "{" +
+				// "  grid-row-gap:0px;  grid-column:" +  (1+ indexxofDate ) + "/" + (indexxofDate +  (daysBetween + 2 > 15 ? 15: daysBetween + 2) ) +      ";  grid-row:2; "   ;
+				"  grid-row-gap:0px;  grid-column:" +  (1+ indexxofDate ) + "/" + (  (indexxofDate +  daysBetween + 2) > 15 ? 15 :  (indexxofDate +  daysBetween + 2) )  +      ";  grid-row:2; "   ;
+				  showit =  "  grid-row-gap:0px;  grid-column:" +  (1+ indexxofDate ) + "/" + (  (indexxofDate +  daysBetween + 2) > 15 ? 15 :  (indexxofDate +  daysBetween + 2) )  +      ";  grid-row:2; "   ;
+				 }
+			 str = str + "   background-color:#A020F0;" ;		 
+			 str = str + 
+					 "    border-right: 1px solid rgba(0, 0, 0, 0.3); height: 5px;" +
+					 "  }" ;
+			 
+			/////////////////////     
+		 
+		 
+		   
+		 
+		 
 		 //////////////////////
 		 
 		 if (nList.get(i).getDateCompleted() != null)
@@ -544,6 +600,12 @@ public IResourceStream getMarkupResourceStream(MarkupContainer container, Class<
 			 showit =  "  ul .chart-li-cmplt-" + (i) +  "{" +
 					  "    grid-column:" +  (1+ indexxofDate + numDaysComplt + 1) + "/" + (indexxofDate +  numDaysComplt + 1) +      ";  grid-row:2; "   ;
 		 	}
+		 
+		 
+		 //////////////  issue 355
+		 //////////////
+		 
+		 
 		 
 		 //////////////////////
 		 		 	 
@@ -600,7 +662,12 @@ str = str +
 "  <select wicket:id = \"assayDescDropDown\" style = \"margin-left : 15px; width : 100px;\" ></select> &nbsp;&nbsp;&nbsp; " + 
 " <span style=\"border:none\">  &nbsp;&nbsp;  Assigned To:  </span>  " + 
 "  <select wicket:id = \"assignedToDropDown\" style = \"margin-left : 15px; width : 100px;\" ></select>  " +
-"<br> <br>  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <button wicket:id = \"leftArrow\"  type= \"submit\"  >   <span>  &#x2190;  </span>     </button>   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <button wicket:id = \"rightArrow\"  type= \"submit\"  >   <span>  &#x2192;  </span>  </button> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;  <span style= \"border: none; \"> View Current and Future? </span> <input style=\"   background-color: #D3D3D3;   \" wicket:id=\"currentChkBox\" type=\"checkbox\" value=\"View Current?\"  size=\"20\">   &nbsp;&nbsp;&nbsp;&nbsp; <span style= \"border: none; \"> View In Progress? </span> <input style=\"   background-color: #D3D3D3;   \" wicket:id=\"inProgressChkBox\" type=\"checkbox\" value=\"View Current?\"  size=\"20\">   <span style= \"border: none; \"> View On Hold? </span>  <input style=\"   background-color: #D3D3D3;   \" wicket:id=\"onHoldChkBox\" type=\"checkbox\" value=\"View Current?\"  size=\"20\">      " + 
+//"<br> <br>  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <button wicket:id = \"leftArrow\"  type= \"submit\"  >   <span>  &#x2190;  </span>     </button>   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <button wicket:id = \"rightArrow\"  type= \"submit\"  >   <span>  &#x2192;  </span>  </button> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;  <span style= \"border: none; \"> View Current and Future? </span> <input style=\"   background-color: #D3D3D3;   \" wicket:id=\"currentChkBox\" type=\"checkbox\" value=\"View Current?\"  size=\"20\">   &nbsp;&nbsp;&nbsp;&nbsp; <span style= \"border: none; \"> View In Progress? </span> <input style=\"   background-color: #D3D3D3;   \" wicket:id=\"inProgressChkBox\" type=\"checkbox\" value=\"View Current?\"  size=\"20\">   <span style= \"border: none; \"> View On Hold? </span>  <input style=\"   background-color: #D3D3D3;   \" wicket:id=\"onHoldChkBox\" type=\"checkbox\" value=\"View Current?\"  size=\"20\">      " + 
+// issue 355
+"<br> <br>  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <button wicket:id = \"leftArrow\"  type= \"submit\"  >   <span>  &#x2190;  </span>     </button>   &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <button wicket:id = \"rightArrow\"  type= \"submit\"  >   <span>  &#x2192;  </span>  </button> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;  <span style= \"border: none; \"> View Current and Future? </span> <input style=\"   background-color: #D3D3D3;   \" wicket:id=\"currentChkBox\" type=\"checkbox\" value=\"View Current?\"  size=\"20\">   &nbsp;&nbsp;&nbsp;&nbsp; <span style= \"border: none; \"> View In Progress? </span> <input style=\"   background-color: #D3D3D3;   \" wicket:id=\"inProgressChkBox\" type=\"checkbox\" value=\"View Current?\"  size=\"20\">   <span style= \"border: none; \"> View On Hold? </span>  <input style=\"   background-color: #D3D3D3;   \" wicket:id=\"onHoldChkBox\" type=\"checkbox\" value=\"View Current?\"  size=\"20\">   <span style= \"border: none; \"> View Upcoming? </span>  <input style=\"   background-color: #D3D3D3;   \" wicket:id=\"upcomingcheckBox\" type=\"checkbox\" value=\"View Current?\"  size=\"20\">      " +
+
+
+
 // issue 305
 "<span style=\"border: none; \"> View Completed? </span>  <input style=\"   background-color: #D3D3D3;   \" wicket:id= \"completedCheckBox \" type= \"checkbox \" value= \" View Current? \"  size= \"20 \"> "  + 
 
@@ -824,6 +891,9 @@ str = str + "      <div class=\"chart-row chart-lines\">" +
 	 			( nList.get(indexLink).getStatus().equals("In queue") ? "" : " <li   class=\" chart-li-" + (indexLink) +   "\">" +   "</li>" ) +		 					
 	 		(nList.get(indexLink).getDateCompleted() != null ? 	 " <li   class=\" chart-li-cmplt-" + (indexLink) +   "\">" +   "</li>" : "" ) + 
 	 		(nList.get(indexLink).getDateOnHold() != null ? 	 " <li   class=\" chart-li-onHold-" + (indexLink) +   "\">" +   "</li>" : "" ) + 	
+	 		/// issue 355
+	 		(nList.get(indexLink).getStatus().equals("Upcoming") ? 	 " <li   class=\" chart-li-upcoming-" + (indexLink) +   "\">" +   "</li>" : "" ) + 	
+	 		
 	 		"  <li   class=\" chart-li-" + (indexLink)  + "-expect\">" +   " </li>" +	 		
 	 	    // 	" <li style= \" width:401px; height:35px; overflow-y: auto; color:black;text-align:top;   \" class=\" chart-li-" + (indexLink) + "-comment\"  title=\"" + nList.get(index).getComments() +   "\">  "  + truncComment.replace("\n", "<br>").replace("\r",  "<br>") + "<br>" +  " </li>  " +
 	 	  " <li style= \" width:401px; height:43px; overflow-y: auto; overflow-x: auto; color:black;text-align:top;   \" class=\" chart-li-" + (indexLink) + "-comment\"  title=\"" + (StringUtils.isNullOrEmpty(nList.get(indexLink).getComments()) ? " " : nList.get(indexLink).getComments().replace("<", "&lt").replace(">", "&gt").replace("\"", "&quot")) +   "\">  "  + (StringUtils.isNullOrEmpty(nList.get(indexLink).getComments()) ? " " : truncComment) +  "<br>" +  " </li>  " +
@@ -840,7 +910,7 @@ str = str + "      <div class=\"chart-row chart-lines\">" +
     		   
     		    
     		
-    	    index++;
+    	    index++;    
     	    indexLink++;
     	
     	} // end of for loop
@@ -1095,12 +1165,15 @@ public class GantChartForm extends Form
 		inQueueCheckBox = buildScreeningChkBox("inQueueCheckBox", "isInQueue");  //issue 305
 		allExpChkBox = buildScreeningChkBox("allExpChkBox", "isAllExp");
 		completedCheckBox.setDefaultModelObject(false);
+		// issue 350
+	    upcomingcheckBox = buildScreeningChkBox("upcomingcheckBox", "isUpcoming");
 		add (currentCheckBox); 
 		add (inProgressCheckBox); 
 		add (onHoldCheckBox); 
 		add (completedCheckBox);
 		add (inQueueCheckBox);
 		add (allExpChkBox);
+	    add (upcomingcheckBox);
 		
 		 nList = new ArrayList <ProcessTrackingDetails> ();
 		 gIndex = 0;
@@ -1363,8 +1436,12 @@ public class GantChartForm extends Form
 						target.add(gantChart);  
 				// issue 305
 				//		nList = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), allExpAssay, assignedTo, true, true, true);
-						nList =   processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), allExpAssay, assignedTo, isCurrent,  isInProgress, isOnHold, isCompleted,  isInQueue, true);
-				//		nList = processTrackingService.loadAllTasksAssigned("EX01391", StringParser.parseId(assayDescID), false, assignedTo, isCurrent, isInProgress, isOnHold, isCompleted, isInQueue, true );   
+				/////	issue 355	nList =   processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), allExpAssay, assignedTo, isCurrent,  isInProgress, isOnHold, isCompleted,  isInQueue, true);
+				
+						processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), allExpAssay, assignedTo, isCurrent,  isInProgress, isOnHold, isCompleted,  isInQueue, true);		
+						
+						
+						//		nList = processTrackingService.loadAllTasksAssigned("EX01391", StringParser.parseId(assayDescID), false, assignedTo, isCurrent, isInProgress, isOnHold, isCompleted, isInQueue, true );   
 						AjaxLink gCLink;
 						ggIndex = 0;
 						// nList = new ArrayList <ProcessTrackingDetails> () ;
@@ -1392,6 +1469,7 @@ public class GantChartForm extends Form
 		    			allExpAssay = false;
 		    			MarkupCache.get().clear();
 		 		        getMarkupResourceStream(markupContainer, containerClassl) ;
+		 		        // issue 355
 		 		        nList =   processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), allExpAssay, assignedTo, isCurrent,  isInProgress, isOnHold, isCompleted,  isInQueue, true);
 		 		     //  nList = processTrackingService.loadAllTasksAssigned("EX01391", StringParser.parseId(assayDescID), false, assignedTo, isCurrent, isInProgress, isOnHold, isCompleted, isInQueue, true );   
 		 		        target.add(gantChart); 

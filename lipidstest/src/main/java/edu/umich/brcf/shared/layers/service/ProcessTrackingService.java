@@ -164,6 +164,18 @@ public class ProcessTrackingService
 		return glPTD;
 		} 
 	
+	
+	// issue 342
+	// issue 355
+	public List<ProcessTrackingDetails> loadAllTasksAssigned(String expId, String assayDescId, boolean allExpAssay, String assignedTo, boolean isCurrent, boolean isInProgress, boolean isOnHold, boolean isCompleted, boolean isInQueue, boolean isGant, String pInput, String cInput, boolean finishedExps, boolean upComing)
+		{
+		List<ProcessTrackingDetails> glPTD = processTrackingDao.loadAllTasksAssigned(expId,assayDescId, allExpAssay, assignedTo, isCurrent, isInProgress, isOnHold, isCompleted, isInQueue, isGant, pInput, cInput, upComing);
+		if (!isGant)
+			glPTD = grabNonFinishedProjects(finishedExps, glPTD);
+		return glPTD;
+		} 
+	
+	
 	// issue 342
 	 public List<String> loadFinishedExperiments ()
 		{	
