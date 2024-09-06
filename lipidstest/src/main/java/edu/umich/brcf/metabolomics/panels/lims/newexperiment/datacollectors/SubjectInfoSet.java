@@ -76,6 +76,7 @@ public class SubjectInfoSet implements Serializable
 	
 	public void initializeOptimizedFromExperimentId(String expId)
 		{
+		
 		if (!StringUtils.isNullOrEmpty(expId))
 			{
 			this.infoFields =  expService.loadOptimizedForSubjectTracking(expId);
@@ -98,8 +99,8 @@ public class SubjectInfoSet implements Serializable
 					}
 				}
 			}
-	
-	
+	    
+	   
 	public void initializeFromExperiment(Experiment exp)
 		{
 		List<Sample> sampleList = exp.getSampleList();
@@ -139,9 +140,10 @@ public class SubjectInfoSet implements Serializable
 		this.infoFields = subjectInfoList;
 		}
 		
-	
+	// issue 361
 	private String lookupSubjectType(String taxId)
 		{
+		
 		switch (taxId)
 			{
 			case "9606" : return "Human"; 
@@ -152,6 +154,7 @@ public class SubjectInfoSet implements Serializable
 			case "9612" : 
 			case "10116" : return "Animal";
 			case "56780" : return "Cells";
+			case "219830" : return "Human and Animal";
 			default : return "Unknown";
 			}
 		}
