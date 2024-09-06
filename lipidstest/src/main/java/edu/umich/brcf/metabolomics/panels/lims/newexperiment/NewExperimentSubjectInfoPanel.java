@@ -31,7 +31,7 @@ public class NewExperimentSubjectInfoPanel extends Panel
 	private String expId;
 	private SubjectInfoSet subjectInfoSet;
 	// issue 361
-	private List<String> possibleSubjectTypes = Arrays.asList(new String [] {"Human", "Animal", "Plant", "Cells", "Human and Animal"});
+	private List<String> possibleSubjectTypes = Arrays.asList(new String [] {"Human", "Animal", "Plant", "Cells", "Human and Animal", "Unknown"});
 	private Experiment experiment;
 	
 	/*public NewExperimentSubjectInfoPanel(String id, Experiment experiment, WebPage backPage, 

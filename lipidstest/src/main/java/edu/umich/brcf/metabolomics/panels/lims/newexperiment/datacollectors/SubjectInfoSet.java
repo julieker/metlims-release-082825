@@ -153,6 +153,7 @@ public class SubjectInfoSet implements Serializable
 			case "7215" : 
 			case "9612" : 
 			case "10116" : return "Animal";
+			case "9913" : return "Animal";
 			case "56780" : return "Cells";
 			case "219830" : return "Human and Animal";
 			default : return "Unknown";
