@@ -90,10 +90,11 @@ public abstract class EditExperiment extends WebPage
 			add(newRequiredTextField("expName", 120));
 			add(newRequiredTextArea("expDescription", 4000)); //issue 449
 
-			AutoCompleteTextField projectField=new AjaxProjectField("projID", 100);
+			// issue 364
+			AutoCompleteTextField projectField=new AjaxProjectField("projID", 130);
 			add(newHiddenLabel(this, "hiddenproject", projectField));
 			add(projectField);
-			// Issue 206
+			// Issue 206   
 			AjaxCheckBox box = new AjaxCheckBox("isChear", new PropertyModel(expDto, "isChear"))
 			    {
 			    @Override
