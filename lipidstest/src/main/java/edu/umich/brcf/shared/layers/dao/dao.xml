@@ -23,6 +23,7 @@
 	<bean id="controlTypeDAO" class="edu.umich.brcf.shared.layers.dao.ControlTypeDAO" />
 	<bean id="documentDAO" class="edu.umich.brcf.shared.layers.dao.DocumentDAO" />
 	<bean id="experimentDAO" class="edu.umich.brcf.shared.layers.dao.ExperimentDAO" />
+	<bean id="experimentNotesDAO" class="edu.umich.brcf.shared.layers.dao.ExperimentNotesDAO" />
 	<bean id="factorDAO" class="edu.umich.brcf.shared.layers.dao.FactorDAO" />
 	<bean id="idGeneratorDAO" class="edu.umich.brcf.shared.layers.dao.IdGeneratorDAO" />
 	<bean id="inventoryDAO" class="edu.umich.brcf.shared.layers.dao.InventoryDAO" />

@@ -1,0 +1,437 @@
+<head>
+
+
+
+
+
+
+
+<!--  
+ <script>
+        document.addEventListener("DOMContentLoaded", function(event) { 
+            var scrollpos = localStorage.getItem('scrollpos');
+            if (scrollpos) window.scrollTo(0, scrollpos);
+        });
+
+        window.onbeforeunload = function(e) {
+            localStorage.setItem('scrollpos', window.scrollY);
+        };
+    </script>
+
+<script>
+
+    window.onload = setupRefresh;
+ 
+    function setupRefresh() {
+      setTimeout("refreshPage();", 2000); // milliseconds
+    }
+    function refreshPage() {
+       window.location = location.href;
+       alert ('did setup refresh');
+    
+    }
+</script>
+
+-->
+
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.0/FileSaver.min.js"></script>
+
+
+
+
+<script>
+
+
+
+
+function myfunc(){
+    // if you are using a different 'id' in the div, make sure you replace it here.
+    var element = document.getElementById("input1");
+    
+    html2canvas(element).then(function(canvas) {
+        canvas.toBlob(function(blob) {
+            window.saveAs(blob, "DefaultNote.png");
+        });
+    });
+};
+
+
+
+
+
+$('html, body').on('dragstart', function (e)
+{
+  e.preventDefault();   
+});
+</script>
+
+<style> 
+table.scroll {
+    /* width: 100%;  /* Optional */
+    /* border-collapse: collapse; */
+    border-spacing: 0;
+    border: 2px solid black;
+}
+
+table.scroll tbody,
+table.scroll thead { display: block;  }
+
+thead tr th { 
+    height: 10px;
+    line-height: 10px;
+    border: none;
+    /* text-align: left; */
+}
+
+table.scroll thead {
+    height: 100px;
+ border: none;
+}
+
+table.scroll tbody {
+    height: 800px;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+tbody { /*border-top: 2px solid black;*/ 
+      border: none; }
+
+tbody td, thead th {
+    /* width: 20%; */ /* Optional */
+    border-right: none;
+    /*
+    border-right: 1px solid black;*/   
+    /* white-space: nowrap; */
+}
+
+tbody td:last-child, thead th:last-child {
+    border-right: none;
+}
+
+html, body{
+  margin:0;
+  padding:0;
+  height:100%;
+}
+section {
+  position: relative;
+ /* border: none;*/
+  
+/* border-right: none;*/
+ /* border-left: 1px solid #000;*/
+  border-right: 1px solid white;
+  
+  padding-top: 43px;    
+ 
+  /*background: #220;*/
+  background-color: blue;  
+  width: 50px;      
+}
+section.positioned {
+  position: absolute;
+  top:100px;
+  left:100px;
+  width:50px;
+  box-shadow: 0 0 15px #220;
+}    
+.container {
+  overflow-y: auto;
+  /* height: 200px; */
+  height: 800px;
+  width: 100px;      
+}
+table {
+  border-spacing: 0;   
+  width:80%;    
+}
+td + td {
+  border-left:1px solid #eee;       
+}
+td, th {
+/* border-top:1px solid #eee;  
+  border-bottom:1px solid #eee;    */
+  border: none ;
+  background: white;
+  color: #000;      
+ /* padding: 10px 25px; */
+ /* padding: 4px 25px; */
+ padding: 1px 12px 1px 1px;           
+}
+th {
+  height: 0;
+  line-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  color: transparent;
+  border: none;
+  white-space: nowrap;
+}
+th div{
+  position: absolute;
+  background: transparent;
+  color: #fff;
+  /* padding: 9px 25px; */
+  padding: 4px 4px;
+  top: 0;
+  margin-left: 0px;
+  line-height: normal;
+  border: none;
+  /*
+  border-left: 1px solid #800;*/
+}
+th:first-child div{
+  border: none;
+}
+
+</style>
+<script>history.scrollRestoration = "manual"</script>
+</head>
+<!--  
+<wicket:panel>   
+-->    
+<body >
+
+<center>
+	   			<div style = "margin-top : 1%; font-weight : 500; font-size : 125%; color : #0053CF">Metabolomics Core - Experiment Notes </div>
+			</center>
+			
+			<br>
+			<br>
+			
+
+
+  <form wicket:id = "experimentNotesPageForm" >
+  <table>
+  <tr>
+  
+    <td>
+<input wicket:id="fileContents" style = "font-size : 80%; width : 90%; border : none" onclick="myfunc();"  type="file"        value = "Select File..."/></td>
+  
+  
+  
+  
+  
+  <td>
+  <span style= "width:250px;"> Choose Experiment: </span>
+   </td>
+   <td>
+  <span style= "width:250px;"> Choose Assay: </span>
+  </td>
+  <td>
+  <span style= "width:250px;"> Choose Batch: </span>
+  </td>
+  
+   <td>
+  <span style= "width:250px;"> Choose Mode: </span>
+  </td>
+  
+     <td>
+  <span style= "width:250px;"> Choose Notes: </span>
+  </td>
+  
+  <td>
+   <span wicket:id="saveLabel" id = "saveLabelId" style= "width:200px;"> Save Experiment Notes: </span>
+   </td>
+   </tr>
+   <tr>
+   <td>  </td>
+   
+   
+    <td>
+  <select style=" width:100px;" wicket:id = "experimentDropDown"></select>
+  </td>
+     
+  <td>
+  <select style=" width:100px;"  wicket:id = "assayDescDropDown"></select>
+  </td>
+  
+    <td>
+  <select style=" width:100px;"  wicket:id = "batchDropDown"></select>
+  </td>
+  
+    <td>
+  <select style=" width:100px;" wicket:id = "modeDropDown">  </select>
+  </td>
+  
+   <td>
+  <select style=" width:100px;" wicket:id = "notesDropDown">  </select>
+  </td>
+  
+  
+  <td>
+  <input wicket:id="saveChanges"  id="savechangesbutton"
+    style = "width : 90px; margin-left : 10px" type="submit" value="&nbsp;&nbsp;Save&nbsp;&nbsp;"/>
+  
+  </td>
+  
+  
+  </tr>
+   
+   
+   
+   
+   
+   
+   </table>
+   
+  <table>
+  <tr>
+  <td>
+  <table>
+  
+  
+  
+   <tr>
+   
+  
+<td>
+</td>
+  
+  </tr>
+  <tr>
+  <td>
+    <input  wicket:id="addNotes" id="addnotes"
+    style = "width : 15%; margin-left : 10px" type="button" value="&nbsp;&nbsp;Add Notes&nbsp;&nbsp;"/>
+  
+  </td>
+  </tr>
+  <tr>
+  <td>
+    <div  wicket:id="divNotes" style = "  width: 702px; height: 702px; padding: 15px;  background-color: white;  box-shadow: 10px 10px 5px #d3d3d3;">
+     <table>
+     <tr  wicket:id="notesList">
+     <td> 
+     <!--  
+     <textarea wicket:id = "thenote" style = "overflow: scroll; width : 100%;  height : 90px" cols = "7" rows = "7" ></textarea>
+    -->
+    
+     <input wicket:id = "thenote" style = "overflow: scroll; width : 100%;  height : 90px"  ></input>
+     
+     </td>
+     <td>
+     
+     	<a wicket:id="deleteNote"  href = "#"> <input type = "button" style = "margin-left : 20px; color : red; font-size : 90%; font-weight : 800"  value = "&nbsp;X&nbsp;" title = "Delete this document"/></a>&nbsp;&nbsp;&nbsp;&nbsp;
+     
+     
+     </td>
+     </tr>
+     
+     </table>
+        
+
+     </div>
+  
+  
+
+  
+  
+  </td>
+  
+  </tr>
+  
+  
+  
+  
+ 
+  
+  
+  
+  </table>
+  </td>
+  <td>
+  <table>
+  <tr wicket:id="filenamesIds" id="thefilesid">    
+  
+  <td>
+   <a wicket:id = "filenamelink"><span wicket:id = "filename">Huckleberry Finn</span> </a>
+ </td>
+ 
+  </tr>
+  
+  <tr>
+  <td>
+  <div contenteditable="true" id="input1" wicket:id="imgContents"> Paste Image </div> 
+  
+  </td>
+  
+  </tr>
+     
+  
+  <tr id="inputrow">
+  <td>
+     <div id="inputbox"  style = "  width: 702px; height: 702px; padding: 15px;  background-color: white;  box-shadow: 10px 10px 5px #d3d3d3;">
+     
+        
+
+     </div>
+  </td>
+  
+  </tr>
+  <tr>
+  
+  
+  <td>
+  
+  
+    <div id="divid" wicket:id="diviframe" style = " display:none; width: 702px; height: 702px; padding: 15px;  background-color: white;  box-shadow: 10px 10px 5px #d3d3d3;">
+     
+         <iframe id="iframe1"  style="border:none;" contenteditable="true" wicket:id="test12345678910124567" src='about:blank' width="700" height="700"  align="center"  name="Date.now()">
+			
+			</iframe>
+
+     </div>
+  
+  
+  
+  
+  
+  </td>
+  
+  </tr>
+  
+  
+  
+  </table>
+  </td>
+  </tr>
+  </table>
+<br>
+<br>
+
+
+
+
+
+
+
+
+<br>
+<br>
+
+
+<br>
+
+
+
+     <!-- JAK issue 170 display iframe -->
+     
+  
+   
+
+
+<br>
+
+  
+     
+	         
+
+</form>    
+</body>
+
+<!--  
+</wicket:panel>
+-->

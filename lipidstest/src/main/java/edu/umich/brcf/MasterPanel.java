@@ -21,6 +21,7 @@ import org.wicketstuff.security.extensions.markup.html.tabs.ISecureTab;
 import org.wicketstuff.security.extensions.markup.html.tabs.SecureTabbedPanel;
 
 import edu.umich.brcf.metabolomics.panels.admin.AdminPanel;
+import edu.umich.brcf.metabolomics.panels.admin.progresstracking.LaunchExperimentNotes;
 import edu.umich.brcf.metabolomics.panels.admin.progresstracking.LaunchProgressTrackingToolsPanel;
 import edu.umich.brcf.metabolomics.panels.lims.LimsPanel;
 import edu.umich.brcf.metabolomics.panels.lipidshome.LimsPanel2;
@@ -65,11 +66,23 @@ public class MasterPanel extends Panel
 			 // issue 262
 			 String ptrackString = "PROGRESS-TRACKING";
 			 ptrackString = StringUtils.leftPad(ptrackString, 21);
-			  tabs.add(new AbstractTab(new Model(ptrackString)) 
+			 ptrackString = StringUtils.rightPad(ptrackString, 10);
+			 tabs.add(new AbstractTab(new Model(ptrackString)) 
 				 { 
 					 public Panel getPanel(String panelId) {  return new LaunchProgressTrackingToolsPanel(panelId); }
 					 }); 
-				 } 
+			  
+			  
+			  String eNoteString ="EXPERIMENT-NOTES";
+			  eNoteString = StringUtils.leftPad(eNoteString, 42);
+			  tabs.add(new AbstractTab(new Model(eNoteString)) 
+				 { 
+					 public Panel getPanel(String panelId) {  return new LaunchExperimentNotes(panelId); }
+					 });    
+			  
+				 }
+		     
+		 
 		
 		stp.setSelectedTab(0);
 		

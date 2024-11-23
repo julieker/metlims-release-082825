@@ -84,6 +84,10 @@
  		<property name="projectDao" ref="projectDAO" />
  		<property name="userDao" ref="userDAO" />
   	</bean>
+  	
+  		<bean id="experimentNotesService" class="edu.umich.brcf.shared.layers.service.ExperimentNotesService">
+ 		<property name="experimentNotesDao" ref="experimentNotesDAO"/>
+  	   </bean>
  
  	 <bean id="factorService" class="edu.umich.brcf.shared.layers.service.FactorService">
  		<property name="factorDao" ref="factorDAO" />
