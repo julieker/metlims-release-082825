@@ -682,7 +682,33 @@ public class ExperimentNotesPage extends WebPage
     			    	target.appendJavaScript("alert('File already exists');");   
     					return;
     			    	} 
+    			   
     			    
+    			    if (StringUtils.isNullOrEmpty(expID) )
+				    	{
+				    	target.appendJavaScript("alert('Please choose an experiment');");   
+						return;
+				    	}  
+    			    if (StringUtils.isNullOrEmpty(assayDescID) || assayDescID.equals("Choose One"))
+				    	{
+				    	target.appendJavaScript("alert('Please choose an assay');");   
+						return;
+				    	}  
+    			    if (batchId==0)
+				    	{
+				    	target.appendJavaScript("alert('Please choose a batch ID');");   
+						return;
+				    	} 
+    			    if (StringUtils.isNullOrEmpty(modeStr)  || modeStr.equals("Choose One"))
+				    	{
+				    	target.appendJavaScript("alert('Please choose a mode');");   
+						return;
+				    	} 
+    			    if (StringUtils.isNullOrEmpty(notesStr) || notesStr.equals("Choose One"))
+				    	{
+				    	target.appendJavaScript("alert('Please choose a note type');");   
+						return;
+				    	} 
     			  
     			   // String eid, String aid, int batchId, String mode, String notetype, String filename
     				if (upload != null)       
@@ -999,7 +1025,7 @@ public class ExperimentNotesPage extends WebPage
     			    }				    
     		    };
     		    
-    	     String confirmMsg = "Are you sure that you would like to remove this aliquot from this experiment?";
+    	     String confirmMsg = "Are you sure that you would like to remove this note from this experiment?";
         	lnk.add(new AttributeModifier("onclick", "return confirm('" + confirmMsg + "');" ));	    
     	    return lnk;	
     	    }
@@ -1228,12 +1254,19 @@ public class ExperimentNotesPage extends WebPage
         		    	    		  // PUT BACK File file =  new File(workPath + "icecreamsep19.png");   
         		    	    	//	PUT BACK File file =  new File(workPath + "icecreamsep19.pdf"); 
         		    	    		File file =  null;
-        		    	    		if (edu.umich.brcf.shared.util.utilpackages.StringUtils.isNullOrEmpty(experimentNotes.getFileName()))
+        		    	    		String lFileName = "";
+        		    	    		
+        		    					
+        		    	    		List <String> lFileNames = experimentNotesService.grabFileNames(expID, StringParser.parseId(assayDescID), batchId, modeStr, notesStr);
+        		    	    		lFileName = lFileNames.get(0);
+        		    	    		    		    	    		
+
+        		    	    		if (edu.umich.brcf.shared.util.utilpackages.StringUtils.isNullOrEmpty(lFileName))
         		    	    			file =  new File(workPath + "defaultFileName.png"); 
         		    	    			
         		    	    		else
-        		    	    			file =  new File(workPath + experimentNotes.getFileName());     
-
+        		    	    			file =  new File(workPath + lFileName);     
+                                 
         		    	    		
         		    	    				
         		    	    	         // JAK 170 create resource stream for iframe
@@ -1351,7 +1384,7 @@ public class ExperimentNotesPage extends WebPage
     	    			file =  new File(workPath + experimentNotes.getFileName()); 
 
     				
-    				
+    			
     				
     				////////////////////
     			    file =  new File(workPath + experimentNotes.getFileName()); 
@@ -1390,7 +1423,7 @@ public class ExperimentNotesPage extends WebPage
 	    		    target.add(diviframe);  
 	    		    String jscriptButton  = "  document.getElementById('savechangesbutton').value = 'Save Image'; document.getElementById('saveLabelId').innerHTML= 'Edit Image'; ";
 	    		    target.appendJavaScript(jscriptButton);
-	    		    target.add(experimentNotesPageForm);     
+	    		  ////  target.add(experimentNotesPageForm);     
     				
     				
     				

@@ -141,7 +141,7 @@ public class ExperimentNotesDAO extends BaseDAO
 		{
 	
 	  //  System.out.println("here is the eid and aid and batchid:" + eid + " " + aid + " " + batchId);
-		String queryString = "select file_name from experiment_notes where exp_id = ?1 and assay_id = ?2 and batch_id = ?3 and injection_mode = ?4 and note_type = ?5";
+		String queryString = "select file_name from experiment_notes where exp_id = ?1 and assay_id = ?2 and batch_id = ?3 and injection_mode = ?4 and note_type = ?5 and file_name is not null";
 		Query query = getEntityManager().createNativeQuery(queryString).setParameter(1, eid).setParameter(2, aid).setParameter(3, batchId).setParameter(4, mode).setParameter(5, notetype);
 	
 		return query.getResultList();   
