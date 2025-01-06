@@ -179,11 +179,18 @@ public class DateUtils
 			{
 			dateStr = parsedStr != null ? parsedStr.replace('-', '/') : "";
 			dt = df.parse(dateStr);
-			String monthAsStr = new SimpleDateFormat("MMMM").format(dt);
-			return monthAsStr;
+			
+			// issue 371
+			
+			//String monthAsStr = new SimpleDateFormat("MMMM").format(dt);
+			String monthAsStrNumerical = new SimpleDateFormat("MM").format(dt);
+			String monthAsStrAbbreviation = new SimpleDateFormat("MMM").format(dt);
+			return monthAsStrNumerical + "-" + monthAsStrAbbreviation;
+			//return monthAsStr;
+			
 			}
 		catch (ParseException | NullPointerException e)
-			{
+			{   
 			throw e;
 			}			
 		}
