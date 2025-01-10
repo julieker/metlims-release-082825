@@ -341,9 +341,10 @@ public class ProcessTrackingService
 						dtoKeyList.add (dto.getTaskDesc() + dto.getAssayID());
 					mapAssayBatch.put(dto.getExpID() + dto.getAssayID(), "0");
 					}
-				// issue 347     
-				if ( ( dto.getWfID().contains("Untargeted") ||  dto.getWfID().contains("Central Carbon") )  && dto.getWfID().contains(">100")    &&  ( dto.getTaskDesc().contains("Prepare LC-MS for Sample") || dto.getTaskDesc().toLowerCase().contains("samples reconned") || dto.getTaskDesc().contains("First Batch")
-					    ||   dto.getTaskDesc().toLowerCase().contains("instrument runs") ||  dto.getTaskDesc().contains("Unnamed data analysis") || dto.getTaskDesc().contains("Every Batch")  ||  (dto.getTaskDesc().contains("Named data analysis")  && !dto.getTaskDesc().contains("CompoundMatch")     ) ))
+				// issue 347 
+				// issue 374
+				if ( ( dto.getWfID().contains("Untargeted") ||  dto.getWfID().contains("Central Carbon") )  && dto.getWfID().contains(">100")    &&  ( dto.getTaskDesc().contains("Prepare LC-MS for Sample") || dto.getTaskDesc().toLowerCase().contains("samples reconned") || dto.getTaskDesc().contains("Named Data - Complete Library")
+					    ||   dto.getTaskDesc().toLowerCase().contains("instrument runs") ||  dto.getTaskDesc().contains("Unnamed data analysis") || dto.getTaskDesc().contains("Named Data - Custom PCDL")  ||  (dto.getTaskDesc().contains("Named data analysis")  && !dto.getTaskDesc().contains("CompoundMatch")     ) ))
 				    {
 					//dto.setTaskDesc(dto.getTaskDesc() + "-B1");
 					// issue 344
@@ -412,8 +413,8 @@ public class ProcessTrackingService
 					    	{  
 					    	if (arrayDTO.get(i).getAssayID().equals(entry.getKey()))
 					    	    {
-					 
-					    	    if (arrayDTO.get(i).getTaskDesc().contains("First Batch") || arrayDTO.get(i).getTaskDesc().contains("Every Batch"))
+					            // issue 374
+					    	    if (arrayDTO.get(i).getTaskDesc().contains("Named Data - Complete Library") || arrayDTO.get(i).getTaskDesc().contains("Named Data - Custom PCDL"))
 					    	    	{
 					    	    	arrayDTO.get(i).setDetailOrder(theGoldenDetailOrder);
 					    	    	
@@ -423,7 +424,8 @@ public class ProcessTrackingService
 					    	    	theGoldenDetailOrder ++ ;
 					    	    	numFirstBatch++;
 					    	    	}
-					    	    if (arrayDTO.get(i).getTaskDesc().contains("Every Batch"))
+					    	    // issue 374
+					    	    if (arrayDTO.get(i).getTaskDesc().contains("Named Data - Custom PCDL"))
 					    	        {
 					    	    	dtoKeyList.add (arrayDTO.get(i).getTaskDesc() + arrayDTO.get(i).getAssayID());
 					    	    	mapDTO.put(arrayDTO.get(i).getTaskDesc() + arrayDTO.get(i).getAssayID() , arrayDTO.get(i));
@@ -433,14 +435,14 @@ public class ProcessTrackingService
 				
 					    	}             
 			   		   
-					    // issue 344 Every Batch
+					    // issue 344 Named Data - Custom PCDL
 			   		    
 					    /********************** for (int i = indexx + 1;  i<arrayDTO.size() ; i++)
 					    	{  
 					    	if (arrayDTO.get(i).getAssayID().equals(entry.getKey()))
 					    	    {
 					 
-					    	    if (arrayDTO.get(i).getTaskDesc().contains("Every Batch"))
+					    	    if (arrayDTO.get(i).getTaskDesc().contains("Named Data - Custom PCDL"))
 					    	    	{
 					    	    	System.out.println("here is arraydtoeverybatch original detail order:" + arrayDTO.get(i).getDetailOrder());
 					    	    	arrayDTO.get(i).setDetailOrder(theGoldenDetailOrder);
@@ -452,19 +454,20 @@ public class ProcessTrackingService
 					    	    	dtoKeyList.add (arrayDTO.get(i).getTaskDesc() + arrayDTO.get(i).getAssayID());
 					    	    	mapDTO.put(arrayDTO.get(i).getTaskDesc() + arrayDTO.get(i).getAssayID() , arrayDTO.get(i));
 					    	    	numFirstBatch++;
-					    	    	// issue 344 make sure number of repeatable factors is increased with Every Batch
+					    	    	// issue 344 make sure number of repeatable factors is increased with Named Data - Custom PCDL
 					    	    	numberRepeatableFactors++;
 					    	    	}      
 					    	    }   
 				   
 					    	} ***********************************/
 					    
-					                    
+					     
+					    // issue 374
 					    for (int i = indexx + 1;  i<arrayDTO.size() ; i++)
 				    		{  
 					    	if (arrayDTO.get(i).getAssayID().equals(entry.getKey()))
 					    	    {
-					    		if (arrayDTO.get(i).getTaskDesc().contains("First Batch") || arrayDTO.get(i).getTaskDesc().contains("Every Batch"))
+					    		if (arrayDTO.get(i).getTaskDesc().contains("Named Data - Complete Library") || arrayDTO.get(i).getTaskDesc().contains("Named Data - Custom PCDL"))
 					    			{
 					    			numFirstBatch = 0;
 					    			continue;
