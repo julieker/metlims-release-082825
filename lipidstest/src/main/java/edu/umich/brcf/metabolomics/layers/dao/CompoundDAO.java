@@ -84,6 +84,13 @@ public class CompoundDAO extends BaseDAO
 		return query.getResultList();
 		}
 	
+	// issue 379 
+	public List<String> getMatchingFormulas(String input)
+		{
+		Query query = getEntityManager().createQuery("select cid from Compound where molecular_formula like '"+input+"%'");
+		return query.getResultList();
+		}
+	
 	// issue 48
 	public List<String> getMatchingCASIds(String input)
 		{

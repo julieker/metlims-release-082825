@@ -15,6 +15,7 @@ import org.apache.wicket.markup.html.panel.Panel;
 import org.apache.wicket.model.IModel;
 import org.apache.wicket.model.Model;
 import org.apache.wicket.request.mapper.parameter.PageParameters;
+import org.apache.wicket.spring.injection.annot.SpringBean;
 import org.wicketstuff.security.checks.ContainerSecurityCheck;
 import org.wicketstuff.security.components.SecureComponentHelper;
 import org.wicketstuff.security.extensions.markup.html.tabs.ISecureTab;
@@ -23,18 +24,23 @@ import org.wicketstuff.security.extensions.markup.html.tabs.SecureTabbedPanel;
 import edu.umich.brcf.metabolomics.panels.admin.AdminPanel;
 import edu.umich.brcf.metabolomics.panels.admin.progresstracking.LaunchExperimentNotes;
 import edu.umich.brcf.metabolomics.panels.admin.progresstracking.LaunchProgressTrackingToolsPanel;
+import edu.umich.brcf.metabolomics.panels.admin.progresstracking.NewExperimentNotesPanel;
+import edu.umich.brcf.metabolomics.panels.admin.progresstracking.NewProgressTrackingAdminPanel;
 import edu.umich.brcf.metabolomics.panels.lims.LimsPanel;
 import edu.umich.brcf.metabolomics.panels.lipidshome.LimsPanel2;
 import edu.umich.brcf.metabolomics.panels.lipidshome.LipidsMainTabPanel;
 import edu.umich.brcf.metabolomics.panels.workflow.WorkflowMainPanel;
+import edu.umich.brcf.shared.layers.service.FactorService;
+import edu.umich.brcf.shared.layers.service.UserService;
 import edu.umich.brcf.shared.panels.login.MedWorksSession;
 import edu.umich.brcf.shared.panels.utilitypanels.IllegalBrowserPanel;
 
 public class MasterPanel extends Panel
 	{
 	private static final long serialVersionUID = 1L;
-
-
+	@SpringBean
+	UserService userService;
+    
 	public MasterPanel(String id, final PageParameters parameters) 
 		{
 		super(id);
@@ -44,54 +50,69 @@ public class MasterPanel extends Panel
 	
 	private SecureTabbedPanel createTabs(String id, PageParameters parameters)
 		{
-		List <ITab>tabs = new ArrayList<ITab>();
 		
-		// Issue 464
-		final SecureTabbedPanel stp = (SecureTabbedPanel) new SecureTabbedPanel(id, tabs).add(new AttributeModifier(
-		"class",  MasterPanel.this.getDefaultModel()));
-		
+			List <ITab>tabs = new ArrayList<ITab>();
+			
+			// Issue 464
+			final SecureTabbedPanel stp = (SecureTabbedPanel) new SecureTabbedPanel(id, tabs).add(new AttributeModifier(
+			"class",  MasterPanel.this.getDefaultModel()));
+			
+					
+			boolean isFireFox = (((MedWorksSession) getSession()).getClientProperties().isBrowserMozillaFirefox());
+			boolean isInternetExplorer = (((MedWorksSession) getSession()).getClientProperties().isBrowserInternetExplorer());
+			boolean isGoodBrowser = !isFireFox && !isInternetExplorer;
+					
+			tabs.add(getWorkflowPanel(isGoodBrowser ? " WORKFLOW " : "BROWSER ERROR"));
+			 	
+			 if (isGoodBrowser)
+				 {			
+				 tabs.add(getLimsPanel());
+				 //tabs.add(getLipidsMainTabPanel(stp));
+				 tabs.add(getAdminPanel());
+				 tabs.add(getLimsPanel2());
 				
-		boolean isFireFox = (((MedWorksSession) getSession()).getClientProperties().isBrowserMozillaFirefox());
-		boolean isInternetExplorer = (((MedWorksSession) getSession()).getClientProperties().isBrowserInternetExplorer());
-		boolean isGoodBrowser = !isFireFox && !isInternetExplorer;
+				 // issue 262
+				 String ptrackString = "PROGRESS-TRACKING";
+				 ptrackString = StringUtils.leftPad(ptrackString, 21);
+				 ptrackString = StringUtils.rightPad(ptrackString, 10);
 				
-		tabs.add(getWorkflowPanel(isGoodBrowser ? " WORKFLOW " : "BROWSER ERROR"));
-		 	
-		 if (isGoodBrowser)
-			 {			
-			 tabs.add(getLimsPanel());
-			 //tabs.add(getLipidsMainTabPanel(stp));
-			 tabs.add(getAdminPanel());
-			 tabs.add(getLimsPanel2());
-			 // issue 262
-			 String ptrackString = "PROGRESS-TRACKING";
-			 ptrackString = StringUtils.leftPad(ptrackString, 21);
-			 ptrackString = StringUtils.rightPad(ptrackString, 10);
-			 tabs.add(new AbstractTab(new Model(ptrackString)) 
-				 { 
-					 public Panel getPanel(String panelId) {  return new LaunchProgressTrackingToolsPanel(panelId); }
-					 }); 
-			  
-			  
-			  String eNoteString ="EXPERIMENT-NOTES";
-			  eNoteString = StringUtils.leftPad(eNoteString, 42);
-			  tabs.add(new AbstractTab(new Model(eNoteString)) 
-				 { 
-					 public Panel getPanel(String panelId) {  return new LaunchExperimentNotes(panelId); }
-					 });    
-			  
-				 }
-		     
-		 
+				 // issue 378
+				 
+				 String userId = (((MedWorksSession) getSession()).getCurrentUserId());
+				 if (userService.isAdmin(userId))
+					 tabs.add(new AbstractTab(new Model(ptrackString)) 
+						 { 
+							 public Panel getPanel(String panelId) {  return new LaunchProgressTrackingToolsPanel(panelId); }
+							 }); 
+				  
+				   
+				  String eNoteString ="EXPERIMENT-NOTES";
+				  eNoteString = StringUtils.leftPad(eNoteString, 42);
+				 // issue 378
+				  if (userService.isAdmin(userId))
+					  
+					  tabs.add(new AbstractTab(new Model(eNoteString)) 
+						 { 
+							 public Panel getPanel(String panelId) {  return new LaunchExperimentNotes(panelId); }
+							 });    
+				
 		
-		stp.setSelectedTab(0);
-		
-		return stp; 
+			
+			
+					 }
+			     
+			 
+			
+			stp.setSelectedTab(0);
+			
+			return stp; 
+			
 		}
 
 	
 	private ISecureTab getErrorPanel()
 		{
+		System.out.println("here is geterror panel....");
 		return new ISecureTab() 
 			{
 			private static final long serialVersionUID = 1L;
@@ -139,7 +160,10 @@ public class MasterPanel extends Panel
 			};
 		}
 	
+	// issue 378
 	
+	
+
 	private ISecureTab getWorkflowPanel(final String title)
 		{
 		return new ISecureTab()

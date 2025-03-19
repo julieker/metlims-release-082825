@@ -30,6 +30,12 @@ public class CompoundService
 		return compoundDao.getMatchingCids(input);
 		}
 	
+	// issue 379
+	public List<String> getMatchingFormulas(String input)
+		{
+		return compoundDao.getMatchingFormulas(input);
+		}
+	
 	// issue 144
 	public boolean doesCompoundIdAlreadyExist(String cid)
 		{

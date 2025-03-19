@@ -121,6 +121,8 @@ public class CompoundDetail  extends Panel{
 					String name="";
 					try
 						{
+						for (String cid : compoundService.getMatchingFormulas(input)) 
+							choices.add(cid);
 						if (verifyFormat(cidFormat,input.toUpperCase()))
 							{
 							for (String cid : compoundService.getMatchingCids(input.toUpperCase())) 
