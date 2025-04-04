@@ -60,12 +60,30 @@ public class LocationDAO extends BaseDAO
 	// issue 219
 	public List<String> getDistinctUnitsForSamples()
 		{
+		// issue 380
 		List<String> locList = new ArrayList<String>();
-		locList.add("-80 freezer"); // = query.getResultList();
-		locList.add("-20 freezer"); 
-		return locList;
+		Query query = getEntityManager().createNativeQuery("select distinct(unit) from locations");
+		return query.getResultList();
+		
+		// issue 380
+	//	locList.add("-80 freezer"); // = query.getResultList();
+    //		locList.add("-20 freezer"); 
+	//	return locList;
 		}
 
+	
+	public List<String> getUnitFromLocation(String locId)
+		{
+	// issue 380
+		List<String> locList = new ArrayList<String>();
+		Query query = getEntityManager().createNativeQuery("select distinct(unit) from locations where locationid=?1").setParameter(1, locId);
+		return query.getResultList();
+	
+	// issue 380
+//	locList.add("-80 freezer"); // = query.getResultList();
+//		locList.add("-20 freezer"); 
+//	return locList;
+		}
 	
 	public List<Location> getLocationsByUnit(String unit)
 		{

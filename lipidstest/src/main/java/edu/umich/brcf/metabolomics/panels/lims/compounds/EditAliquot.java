@@ -104,13 +104,15 @@ public class EditAliquot extends WebPage
 	Label dilutionFormulaLabel;
 	Label dVoluLabel;
 	Label isDryLabel;
+	String locUnit = "shelf";
 	DropDownChoice<String> aliquotNeatOrDilutionDD;
 	DropDownChoice<String> aliquotNeatOrDilutionUnitsDD;
 	DropDownChoice<String> selectedParentInventroyDrop;	
 	DropDownChoice<String> aliquotUnitDD;
 	DropDownChoice<String> locationsDD;
+	DropDownChoice<String> unitDD;
 	DropDownChoice<String> solventDD;
-	DropDownChoice<String> dConcentrationUnitsDD;
+	DropDownChoice<String> dConcentrationUnitsDD;   
 	DropDownChoice<String> weightedAmountUnitsDD;
 	AjaxCheckBox dryCheckBox;
 	EditAliquot editAliquot = this;// issue 61 2020
@@ -124,6 +126,7 @@ public class EditAliquot extends WebPage
 	ListMultipleChoice<String> selectedAssays;
 	boolean isAssayListUpdated = false;
 	EditAliquotForm editAliquotForm;
+	Label aliquotLabel;
 	
 	public AliquotDTO getAliquotDto() { return aliquotDto; }
 	public void setAliquotDto(AliquotDTO aliquotDto)  { this.aliquotDto = aliquotDto; }
@@ -133,7 +136,7 @@ public class EditAliquot extends WebPage
 		aFeedback = new FeedbackPanel("feedback");
 		aFeedback.setEscapeModelStrings(false);		
 		add(aFeedback);		
-		add(new Label("titleLabel", "Add Aliquot"));
+		add(aliquotLabel = new Label("titleLabel", "Add Aliquot"));
 		add(editAliquotForm = new EditAliquotForm("editAliquotForm", "to be assigned", aliquotDto, backPage, detailPanel, window,editAliquot, null ));
 		}
 		
@@ -141,15 +144,18 @@ public class EditAliquot extends WebPage
 		{
 		this (backPage,cmpModel,detailPanel,window, false);
 		}
-	
+	// issue 380
 	public EditAliquot(Page backPage, IModel cmpModel, InventoryDetailPanel detailPanel, final ModalWindow window, boolean isViewOnly) 
 		{
 		Aliquot alq = (Aliquot) cmpModel.getObject();	
 		aFeedback = new FeedbackPanel("feedback");
 		aFeedback.setEscapeModelStrings(false);		
 		add(aFeedback);	
-		add(new Label("titleLabel", isViewOnly || !(userService.isAliquotAdmin(((MedWorksSession) Session.get()).getCurrentUserId()) || alq.getCreatedBy().equals(((MedWorksSession) Session.get()).getCurrentUserId())) ? "View Aliquot" : "Edit Aliquot"));
+		add(aliquotLabel = new Label("titleLabel", isViewOnly || !(userService.isAliquotAdmin(((MedWorksSession) Session.get()).getCurrentUserId()) || alq.getCreatedBy().equals(((MedWorksSession) Session.get()).getCurrentUserId())) ? "View Aliquot" : "Edit Aliquot"));
+		//System.out.println("Here is lllllocation:" + alq.getLocation().getLocationId());
+		locUnit = locationService.getUnitFromLocation(alq.getLocation().getLocationId()).get(0);
 		setAliquotDto(AliquotDTO.instance(alq));
+		
 		// issue 196
 		add(editAliquotForm = new EditAliquotForm("editAliquotForm", alq.getAliquotId(), aliquotDto, backPage, detailPanel, window, editAliquot, alq, isViewOnly));
 		}
@@ -159,8 +165,22 @@ public class EditAliquot extends WebPage
 		DropDownChoice selectedParentInventoryDD;
 		String aliquotIdAssigned = "";	
 		String unit= "";
+		
 		boolean isNoInventory = false; // issue 196
 		AjaxCheckBox isNoInventoryCheckBox; // issue 196
+		
+		public String getLocUnit()
+			{
+			return locUnit;
+			}
+
+		public void setLocUnit(String u)
+			{
+			locUnit = u;
+			}
+		
+		
+		
 		public EditAliquotForm(final String id, final String aliquotId, final AliquotDTO aliquotDto, final Page backPage, final InventoryDetailPanel detailPanel, final ModalWindow window, final EditAliquot editAliquot, final Aliquot alq) // issue 27 2020
 			{
 			this (id, aliquotId, aliquotDto,backPage, detailPanel, window, editAliquot, alq, false);
@@ -169,6 +189,9 @@ public class EditAliquot extends WebPage
 		public EditAliquotForm(final String id, final String aliquotId, final AliquotDTO aliquotDto, final Page backPage, final InventoryDetailPanel detailPanel, final ModalWindow window, final EditAliquot editAliquot, final Aliquot alq, final boolean isViewOnly) // issue 27 2020
 			{
 			super(id, new CompoundPropertyModel(aliquotDto));
+			
+			
+		
 			
 			
 			dilutionContainer = new WebMarkupContainer("dilutionContainer")
@@ -573,27 +596,45 @@ public class EditAliquot extends WebPage
 		    dconTxt.setOutputMarkupPlaceholderTag(true) ;
 			dconTxt.setType(BigDecimal.class);			
 			List<String> locationChoices = new ArrayList<String>();	
+			List<String> unitChoices = new ArrayList<String>();	
 			locationsDD= new DropDownChoice("location",    locationChoices)
 			    {
 				public boolean isEnabled()
 					{
-					return !getIsNoInventory();
+					return !getIsNoInventory() && !StringUtils.isNullOrEmpty(locUnit);
 					}
 				}
 				;			
 			locationsDD.setOutputMarkupId(true);
 			add(locationsDD);
+	   
+		     unitDD= new DropDownChoice("locationunit",  new PropertyModel(this, "locUnit"),  unitChoices)
+		     	 {
+		    	 public boolean isEnabled()
+					{
+					return !getIsNoInventory();
+					}   
+			    };
+			unitDD.setOutputMarkupId(true);
+			unitDD.setChoices(locationService.getDistinctUnitsForSamples());
+			unitDD.add(buildStandardFormComponentUpdateBehavior("change", "updateLocUnit", null, null, null )); 
+		    add(unitDD);
+			
+			
 			if (alq != null)
 				setValuesForEdit(alq);
 			//setUnit("-80 freezer");
 			// issue 219
 			List <String>  locChoicesList = new ArrayList <String> ();	
 			String unit = getUnit();
-			locChoicesList.add("LC0000");
-			for (Location loc : locationService.getLocationsByUnit("-80 freezer"))
+			// issue 380
+			
+			//locChoicesList.add("LC0000");
+			// issue 380
+			for (Location loc : locationService.getLocationsByUnit(locUnit))
 				locChoicesList.add(loc.getLocationId());
-			for (Location loc : locationService.getLocationsByUnit("-20 freezer"))
-				locChoicesList.add(loc.getLocationId());
+		/*	for (Location loc : locationService.getLocationsByUnit("-20 freezer"))
+				locChoicesList.add(loc.getLocationId());*/
 			locationsDD.setChoices(unit != null ? ((ArrayList <String>) locChoicesList) :  new ArrayList <String> ());
 			//locationsDD.setChoices(unit != null ? ((ArrayList <String>) locationService.getSampleLocationNamesByUnit(unit)) :  new ArrayList <String> ());
 					
@@ -703,7 +744,8 @@ public class EditAliquot extends WebPage
 						aliquotDto.setIsDry(false);	
 					try 
 					    {	
-						aliquotDto.setCid(detailPanel.getCompound().getCid());							
+						aliquotDto.setCid(detailPanel.getCompound().getCid());	
+				
 						aliquotDto.setLocationObj(isNoInventory ? null  : locationService.loadById(aliquotDto.getLocation()));
 						if (!getIsNoInventory())
 							aliquotDto.setInventoryObj(inventoryService.loadById(aliquotDto.getParentId()));
@@ -858,7 +900,9 @@ public class EditAliquot extends WebPage
 			        	{
 			        	case "updateIsNoInventory" :
 			    	    //	target.add(editAliquot.editAliquotForm.isNoInventoryCheckBox);
+			        		
 			        	    target.add(editAliquot.locationsDD);
+			        	    target.add(editAliquot.unitDD);
 			        	    target.add(editAliquot.selectedAssays);
 			    	    	target.add(editAliquot.editAliquotForm.selectedParentInventoryDD);
 			    	    	
@@ -962,6 +1006,15 @@ public class EditAliquot extends WebPage
 			        	case "updateWeightedAmount":
 			        		target.add(editAliquot.weightedAmountUnitsDD);
 			        		break;
+			        	case "updateLocUnit" :
+			        	
+			        		List <String> llocChoicesList = new ArrayList <String> ();
+			        		for (Location loc : locationService.getLocationsByUnit(locUnit))
+			    				llocChoicesList.add(loc.getLocationId());
+			        		locationsDD.setChoices(llocChoicesList);
+			        		 
+			        		target.add(locationsDD);
+			        		
 			        	default : break;
 			        	}
 			    	}
@@ -1137,7 +1190,7 @@ public class EditAliquot extends WebPage
 		public List <String> getValuesForAssayAliquot (Aliquot alq)
 			{
 			return aliquotService.retrieveAssayNames(alq.getAliquotId());
-			}
+			}   
 			
 		public void setValuesForEdit (Aliquot alq)
 			{

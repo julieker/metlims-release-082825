@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import javax.persistence.Query;
+
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.Assert;
 
@@ -49,6 +51,13 @@ public class LocationService
 		return locationDao.getDistinctUnitsForSamples();
 		}
 
+	public List<String> getUnitFromLocation(String locId)
+		{
+	// issue 380
+		return locationDao.getUnitFromLocation(locId);
+		}
+	
+	
 	public List<String> getLocationsForSamples()
 		{
 		return locationDao.getLocationsForSamples();
@@ -80,8 +89,8 @@ public class LocationService
 		{
 		List<String> names = new ArrayList<String>();
 		List<Location> locations = getLocationsByUnitForSamples(unit);
-
-		names.add("LC0000");
+// issue 380
+	//	names.add("LC0000");
 		for (int i = 0; i < locations.size(); i++)
 			names.add(locations.get(i).getLocationId());
 

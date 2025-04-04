@@ -34,7 +34,13 @@ public abstract class EditSampleLocation extends WebPage
 		{
 		add(new FeedbackPanel("feedback"));
 		add(new EditSampleLocationForm("editSampleLocationForm", modal));
-		location = "";
+	    
+		// issue 380
+		List <String> firstLocList = new ArrayList <String> ();
+		firstLocList=locationService.getSampleLocationNamesByUnit("-80 freezer");
+		// issue 380
+		if (firstLocList != null  && firstLocList.size() >0 )
+			location = (firstLocList.get(0).toString());
 		}
 	
 	public final class EditSampleLocationForm extends Form 
@@ -73,22 +79,40 @@ public abstract class EditSampleLocation extends WebPage
 			
 			final DropDownChoice unitsDD=new DropDownChoice("unitsDD",  new PropertyModel(this, "unit"), locationService.getDistinctUnitsForSamples());
 			// issue 219
-			setUnit("-80 freezer");			
+			setUnit("-80 freezer");	
+			// issue 380
+			List <String> firstLocList = new ArrayList <String> ();
+			firstLocList=locationService.getSampleLocationNamesByUnit(unit);
+			// issue 380
+			if (firstLocList != null  && firstLocList.size() >0 )
+				setLocation(firstLocList.get(0).toString());
+			
 			locationsDD.setChoices(unit != null ? ((ArrayList <String>) locationService.getSampleLocationNamesByUnit(unit)) :  new ArrayList <String> ());
+			// issue 380
+			if (locationsDD != null && locationsDD.size() > 0 )
+				setLocation(locationsDD.getChoices().get(0).toString());
+			
 			List <String>  locChoicesList = new ArrayList <String> ();	
 			unitsDD.add(new AjaxFormComponentUpdatingBehavior("change")
 				{
 				@Override
-				protected void onUpdate(AjaxRequestTarget target)
+				protected void onUpdate(AjaxRequestTarget target)   
 					{
-					String unit = getUnit();
+					
+					String unit = getUnit();				
+					int i = 1;
+					/// issue 380
+					List <String>  locChoicesList = new ArrayList <String> ();	
 					for (Location loc : locationService.getLocationsByUnit(unit))
-						locChoicesList.add(loc.getLocationId());
+						locChoicesList.add(loc.getLocationId());					
 					locationsDD.setChoices(unit != null ? ((ArrayList <String>) locChoicesList) :  new ArrayList <String> ());				
 					//locationsDD.setChoices(unit != null ? ((ArrayList <String>) locationService.getSampleLocationNamesByUnit(unit)) : new ArrayList <String> ());
 					target.add(locationsDD);
+					if (locChoicesList != null && locChoicesList.size() > 0 )
+						setLocation(locChoicesList.get(0).toString());
+					
 					}
-				});
+				});   
 			unitsDD.setRequired(true);
 			add(unitsDD);
 				
@@ -99,6 +123,7 @@ public abstract class EditSampleLocation extends WebPage
 				public void onClick(AjaxRequestTarget target)
 					{
 					try { 
+						
 						EditSampleLocation.this.onSave(getLocation(), target); 
 						
 					//	EditSampleLocation.this.error("Sample location(s) updated");
