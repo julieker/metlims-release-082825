@@ -7,7 +7,9 @@ import org.apache.wicket.ajax.markup.html.AjaxLink;
 import org.apache.wicket.extensions.ajax.markup.html.modal.ModalWindow;
 import org.apache.wicket.markup.html.WebPage;
 import org.apache.wicket.model.IModel;
+import org.apache.wicket.spring.injection.annot.SpringBean;
 
+import edu.umich.brcf.metabolomics.panels.admin.accounts.UserRegistrationPage;
 import edu.umich.brcf.metabolomics.panels.admin.organization.EditOrganization;
 import edu.umich.brcf.metabolomics.panels.lims.client.EditClient;
 import edu.umich.brcf.metabolomics.panels.lims.newexperiment.EditExperiment;
@@ -16,16 +18,22 @@ import edu.umich.brcf.shared.layers.domain.Client;
 import edu.umich.brcf.shared.layers.domain.Experiment;
 import edu.umich.brcf.shared.layers.domain.Organization;
 import edu.umich.brcf.shared.layers.domain.Project;
+import edu.umich.brcf.shared.layers.dto.UserDTO;
+import edu.umich.brcf.shared.layers.service.UserService;
+import edu.umich.brcf.shared.panels.login.MedWorksSession;
 import edu.umich.brcf.shared.panels.utilitypanels.ModalCreator;
 import edu.umich.brcf.shared.util.widgets.AjaxExperimentField;
 import edu.umich.brcf.shared.util.widgets.AjaxNewClientField;
 import edu.umich.brcf.shared.util.widgets.AjaxOrganizationField;
 import edu.umich.brcf.shared.util.widgets.AjaxProjectField;
+import edu.umich.brcf.shared.util.widgets.AjaxUserField;
 
 
 
 public class SampleSubmissionSupportPage extends WebPage
 	{
+	@SpringBean
+	UserService userService;
 	public SampleSubmissionSupportPage(Page backPage)
 		{
 		final ModalWindow modal1 = ModalCreator.createModalWindow("modal1",
@@ -36,12 +44,17 @@ public class SampleSubmissionSupportPage extends WebPage
 		add(new AjaxNewClientField("clnt", true));
 		add(new AjaxProjectField("proj"));
 		add(new AjaxExperimentField("exp"));
+		// issue 382
+		add (new AjaxUserField ("usr"));
 
 		add(buildLinkToModal("experiment", modal1));
 		add(buildLinkToModal("project", modal1));
 		add(buildLinkToModal("client", modal1));
 		add(buildLinkToModal("organization", modal1));
 		add(buildLinkToModal("stSupport", modal1));
+		add(buildLinkToModal("user", modal1));
+		
+		
 		// add(new AjaxCancelLink("cancelButton", modal1));
 		}
 	
@@ -107,6 +120,19 @@ public class SampleSubmissionSupportPage extends WebPage
 
 			case 'S':
 				return new SampleSubmissionLookupPage(getPage());
+			case 'U':
+				return new UserRegistrationPage(getPage(), new UserDTO(), modal1)
+				{
+				@Override
+				protected void onSave(UserDTO dto, AjaxRequestTarget target)  {  }
+				
+				@Override 
+				public boolean isEnabled()
+					{
+					String userId = (((MedWorksSession) getSession()).getCurrentUserId());
+					return (userService.isAccountAdmin(userId));
+					}
+				};
 
 			default:
 				return new EditOrganization(getPage(), true)
