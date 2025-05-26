@@ -628,7 +628,7 @@ public class ProgressTrackingDefaultPage extends WebPage
 		    		setAssignedTo(lProcessTrackingDetailsDTO.getAssignedTo());		
 		    		DropDownChoice userDDAssignTasks = new DropDownChoice<String>(id, new PropertyModel(lProcessTrackingDetailsDTO, "assignedTo" ));
 		    		// issue 262
-		    		List <String> listAssignedTo = userService.allAdminNames(false);
+		    		List <String> listAssignedTo = userService.allAdminNamesCreate(false);
 		    		listAssignedTo.remove("All Users");
 		    		userDDAssignTasks.setChoices(listAssignedTo);		    		  	
 		    		return userDDAssignTasks;
@@ -691,7 +691,8 @@ public class ProgressTrackingDefaultPage extends WebPage
 	    				dateStartedListadd.add(ldateFldStarted);			
 				      setAssignedTo (lProcessTrackingDetailsDTO.getAssignedTo());
 					  DropDownChoice userNamesDDAssigned = new DropDownChoice<String>("assignedToa", new PropertyModel(lpDTO, "assignedTo" ), new ArrayList <String> () );	    					  
-					  List <String> listAssignedTo = userService.allAdminNames(false);
+					  // issue 384
+					  List <String> listAssignedTo = userService.allAdminNamesCreate(false);
 			    	  listAssignedTo.remove("All Users");
 			    	  // issue 351
 			    	  if (!isPlusPressed)

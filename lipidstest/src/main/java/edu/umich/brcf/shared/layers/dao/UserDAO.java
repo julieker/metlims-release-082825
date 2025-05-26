@@ -186,7 +186,41 @@ public class UserDAO extends BaseDAO
 		return fullNames;
 		}
 	
-
+	public List<String> allAdminNamesCreate(boolean isNotTracking)
+		{
+		Query query;
+		ArrayList<String> fullNames = new ArrayList<String>();
+		if (isNotTracking)
+			query = getEntityManager().createNativeQuery("select cast(u.last_name as VARCHAR2(30)), cast(u.first_name as"
+					+ " VARCHAR2(20)), cast(u.researcher_id as VARCHAR(6)) from Researcher  u where u.default_viewpoint = '99'   order by u.last_name");
+		else	
+			{
+			query = getEntityManager().createNativeQuery("select cast(u.last_name as VARCHAR2(30)), cast(u.first_name as"
+			+ " VARCHAR2(20)), cast(u.researcher_id as VARCHAR(6)) from Researcher  u where trim(last_name) || ', ' || trim(first_name) in (select trim(full_name) from tracking_tasks_researcher_modify) order by u.last_name");
+			fullNames.add("All Users");
+			}
+		List<Object[]> userList = query.getResultList();
+	
+		
+		
+		for (Object[] user : userList)
+			{
+			String userId = (String) user[2];
+			String firstName = (String) user[1];
+			String lastName = (String) user[0];
+	        if (isNotTracking)
+	        	fullNames.add(firstName + " " + lastName + " (" + userId + ")");
+	        else 
+	        	if (!fullNames.contains (lastName + ", " + firstName))
+	        		fullNames.add(lastName + ", " + firstName);
+			}
+	   
+		return fullNames;
+		}
+	
+	
+	
+	
 
 	public UserDTO authenticate(String username, String password)
 		{

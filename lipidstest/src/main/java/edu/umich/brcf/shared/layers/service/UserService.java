@@ -67,6 +67,11 @@ public class UserService
 		{
 		return userDao.allAdminNames(isNotTracking);
 		}
+	// issue 384
+	public List<String> allAdminNamesCreate(boolean isNotTracking )
+		{
+	return userDao.allAdminNamesCreate(isNotTracking);
+		}
 	
 	public boolean isTrustedAdmin(String userId)
 		{
