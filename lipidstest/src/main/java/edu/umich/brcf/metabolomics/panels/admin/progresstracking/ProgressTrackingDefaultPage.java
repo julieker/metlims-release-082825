@@ -842,13 +842,15 @@ public class ProgressTrackingDefaultPage extends WebPage
 			return expDD;
 			}
 		
+		
+		// issue 387
 		public DropDownChoice buildWorkFlowDropDown(final String id)
 			{		
       		workflowDD =  new DropDownChoice<String>(id, new PropertyModel(this, "wfID" ), new ArrayList <String> ())
 					{
 					
 					};		
-		 	workflowDD.setChoices (processTrackingService.loadAllWorkFlows())	;	
+		 	workflowDD.setChoices (processTrackingService.loadAllWorkFlowsNoG1())	;	
 					
 					
 			return workflowDD;

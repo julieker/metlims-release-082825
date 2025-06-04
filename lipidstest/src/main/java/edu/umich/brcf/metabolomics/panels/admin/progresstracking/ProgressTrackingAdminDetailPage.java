@@ -114,7 +114,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 	ExperimentService experimentService;
 	
 	
-	
+	Map <String, String> assignedToMap = new HashMap <String, String> ();
 	
 	boolean didOnClose = false;
 	boolean openingList = false;
@@ -152,6 +152,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 	List<Compound> parentageList;
 	ListView listViewProgressTracking; // issue 61
 	ListView listViewWF;
+	boolean removeOldName = false;
 
 	ProgressTrackingAdminDetailPage progressTrackingAdminDetailPage = this;
 	EditProcessTrackingDetail editProcessTrackingDetail;
@@ -215,7 +216,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
     WebMarkupContainer tdCommentHeader;
     WebMarkupContainer tddcomments;
     WebMarkupContainer exTitle;
-   
+    String listItemPicked ="";
     String afterDeleteJobNumber; 
     boolean didDelete = false;
     boolean dropDownHappening = false;
@@ -244,7 +245,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
     public ProgressTrackingAdminDetailPage(final String id) 
 		{
 		
-    	
+    	assignedToMap = processTrackingService.populateAssignedToFullNameMap();
 		add(progressTrackingAdminDetailPageForm = new ProgressTrackingAdminDetailPageForm("progressTrackingAdminDetailPageForm"));
 		}
 
@@ -254,6 +255,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
     	
     	String assignedTo ;    
     	
+    
     	EditProcessTrackingDetailDialog editProcessTrackingDetailDialog;
     	public List <ProcessTrackingDetails> getTrackingListForExpAssay ()
 			{        	  
@@ -702,6 +704,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 			    	    target.appendJavaScript(  changeBackgroundc  );
 
 						////////progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.dateFldOnHoldDP.add(new AttributeModifier("style","color : #D3D3D3; background-color:#D3D3D3;")); 
+		 			
 					}
 			       
 			    @Override
@@ -1544,9 +1547,31 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 				       
 						progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.taskDescDD.setDefaultModelObject(ptd.getProcessTracking().getTaskDesc());
 						progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.lbatchLabel.setDefaultModelObject(StringUtils.isNullOrEmpty(ptd.getAlternateName())? "" : ptd.getAlternateName().substring( ptd.getAlternateName().indexOf("-B")    )   );
-				        progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.open(target);	
+						
+						listItemPicked = assignedToMap.get(ptd.getAssignedTo().getId());
+						
+						
+                        	
+                        progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.userNamesDD.setDefaultModel(Model.of(listItemPicked));  
+                        progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.userNamesDD.setDefaultModelObject(listItemPicked); 
+						//// JAK put initializing of assigned to here:
+                     //   progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.userNamesDD.setDefaultModel(Model.of("Soni, Tanu"));  
+                     //   progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.userNamesDD.setDefaultModelObject("Soni, Tanu"); 
+					// issue 387
+                         List <String> mycustomChoices = userService.allAdminNamesCreate(false);
+                         mycustomChoices.remove("All Users");
+                         if (!mycustomChoices.contains(listItemPicked))
+                        		 {
+                        	     mycustomChoices.add(listItemPicked);
+                        		 }
+                         
+                         
+                         progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.userNamesDD.setChoices(mycustomChoices );
+                        
+						
+						 progressTrackingAdminDetailPageForm.editProcessTrackingDetailDialog.open(target);	
 				    	
-				    	
+				    	    
 				  /////////////////////////////////////////////////////////////////////  	
 				    	
 				    	

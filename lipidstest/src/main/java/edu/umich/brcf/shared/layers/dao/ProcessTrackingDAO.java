@@ -317,7 +317,25 @@ public class ProcessTrackingDAO extends BaseDAO
 		return  assayShortHandMap;		
 		}
 	
+	///////////////////////////////////////////////////////////////////
+	 ////////////////
+		// issue 387
+		//////////////////////////////////////////////////////////////////
+		
+	public Map <String, String> populateAssignedToFullNameMap()
+			{
+			Map <String, String> assignedToMap = new HashMap <String, String> ();
+			Query query = getEntityManager().createNativeQuery("select distinct researcher_id,  full_name from tracking_tasks_researcher ");		
+			List <Object[]> assignToList = query.getResultList();
+			for (Object [] obj :assignToList)
+				{
+				assignedToMap .put((String) obj[0], (String) obj[1]);
+				}
+			
+			return assignedToMap ;	   	
+			}
 	
+	///////////////////////////////////////////////////////////////////
 	
 	
 	///////////////////////////////////////////////////////////////////
@@ -715,6 +733,16 @@ public class ProcessTrackingDAO extends BaseDAO
 	   
 		return defaultList;
 		}
+	 // issue 387
+	 public List<String> loadAllWorkFlowsNoG1()
+		{
+		List<String> defaultList =  getEntityManager().createNativeQuery("select wf_desc "
+				 + " from workflows_nog1 order by 1 ")
+				.getResultList();	
+	   
+		return defaultList;
+		}
+	 
 	 
 	 public List<String> loadAllAssignedWorkFlows()
 		{

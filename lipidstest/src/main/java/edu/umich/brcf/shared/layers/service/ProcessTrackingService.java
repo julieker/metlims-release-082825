@@ -189,6 +189,12 @@ public class ProcessTrackingService
 		
 		}
 	
+	// issue 387 
+	public Map <String, String> populateAssignedToFullNameMap()
+		{
+		return processTrackingDao.populateAssignedToFullNameMap();	
+		}
+	
 	// issue 298
 	public List<ProcessTrackingDetails> addBlankLinksToPtdList (List<ProcessTrackingDetails> ptdListWF, boolean isGantt)
  		{
@@ -740,6 +746,12 @@ public class ProcessTrackingService
 		{
 		return processTrackingDao.loadAllWorkFlows();		
 		}
+	 
+	 // issue 387
+	 public List<String> loadAllWorkFlowsNoG1()
+		{
+		return processTrackingDao.loadAllWorkFlowsNoG1();		
+		} 
 	 
 	 public List<String>loadAllAssignedWorkFlows()
 	 	{

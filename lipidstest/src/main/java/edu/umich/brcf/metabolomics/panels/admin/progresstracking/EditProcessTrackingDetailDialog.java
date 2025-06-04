@@ -194,6 +194,7 @@ public class EditProcessTrackingDetailDialog extends AbstractFormDialog
 	public void onClose(IPartialPageRequestHandler handler, DialogButton button) {
 		// TODO Auto-generated method stub
 		
+		
 	}
 
 
@@ -503,15 +504,21 @@ public class EditProcessTrackingDetailDialog extends AbstractFormDialog
 				}
 				;			
 			userNamesDD.setOutputMarkupId(true);
+			
+			
 			add(userNamesDD);
 			     
 			userNamesDD.add(buildStandardFormComponentUpdateBehavior("change", "updateUsers"));
 			
-			// issue 262
-			List <String> adminNamesAssignedToList = userService.allAdminNames(false);
+			// issue 262  
+			// issue 387
+			List <String> adminNamesAssignedToList = userService.allAdminNamesCreate(false);
 			adminNamesAssignedToList.remove("All Users");
 			userNamesDD.setChoices(adminNamesAssignedToList);	
-			userNamesDD.setRequired(true);	
+			
+			
+		
+			userNamesDD.setRequired(true);	      
 				
 			}   
 		
@@ -519,11 +526,16 @@ public class EditProcessTrackingDetailDialog extends AbstractFormDialog
 					{	
 					int retCode = 0;    
 					try   
-						{     
+						{   
+						// issue 387
 						// issue 303
 						String dateOnHoldCoverted = parseDateToddmmyyyy(dateDPInputStr);
 						lprocessTrackingDetailsDTO = (ProcessTrackingDetailsDTO) editProcessTrackingDetailDialogForm.getModelObject();
 						processTrackingDetailsDTO = (ProcessTrackingDetailsDTO) editProcessTrackingDetailDialogForm.getModelObject();
+						//System.out.println("here is assigned to:" + processTrackingDetailsDTO.getAssignedTo());
+						//System.out.println("still here is assigned to:" + ptd.getAssignedTo().getFullName() + ptd.getComments());
+						String thechosenname = editProcessTrackingDetailDialog.userNamesDD.getDefaultModelObject().toString();
+						processTrackingDetailsDTO.setAssignedTo(thechosenname);
 						if  (!StringUtils.isNullOrEmpty(dateOnHoldCoverted)  && !isKeyClear )
 							processTrackingDetailsDTO.setDateOnHold(dateOnHoldCoverted);
 						else 
@@ -541,9 +553,6 @@ public class EditProcessTrackingDetailDialog extends AbstractFormDialog
 							if (isCompletedKeyClear)
 								processTrackingDetailsDTO.setDateCompleted("");
 							}
-						
-						
-						
 						SimpleDateFormat dateFormat = new SimpleDateFormat("mm/dd/yyyy"); 
 						// issue 303
 						processTrackingDetailsDTO.setDateOnHoldDP((Date) dateFldOnHoldDP.getDefaultModelObject());
@@ -867,7 +876,8 @@ public class EditProcessTrackingDetailDialog extends AbstractFormDialog
 		    	switch (response)
 		        	{		    	   
 		    	    case "updateUsers" : 
-		    	    	// issue 292
+                        target.add(userNamesDD);
+		    	    	
 		    	    	break;
 		    	    case "updateNotes" : 
 		    	    	// issue 292

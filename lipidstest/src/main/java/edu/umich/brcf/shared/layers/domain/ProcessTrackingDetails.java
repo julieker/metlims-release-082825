@@ -161,7 +161,7 @@ public class ProcessTrackingDetails implements Serializable
 		}
 	
 	public void update(ProcessTrackingDetailsDTO processTrackingDetailsDto, User assignedToUser, Calendar dateCompleted)
-		{		
+		{	
 		this.comments = processTrackingDetailsDto.getComments();
 		this.dateCompleted = (StringUtils.isEmptyOrNull(processTrackingDetailsDto.getDateCompleted()) ? null : CalendarUtils.calendarFromString(processTrackingDetailsDto.getDateCompleted(),ProcessTracking.ProcessTracking_DATE_FORMAT) );
 		this.dateStarted = (StringUtils.isEmptyOrNull(processTrackingDetailsDto.getDateStarted()) ? null : CalendarUtils.calendarFromString(processTrackingDetailsDto.getDateStarted(),ProcessTracking.ProcessTracking_DATE_FORMAT) );
