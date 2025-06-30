@@ -284,10 +284,21 @@ public class UserDAO extends BaseDAO
 	}
 	
 	// issue 210
+	// issue 390
 	public User loadUserByFullName(String fullName)
 		{
-		List<User> userList = getEntityManager().createQuery("from User u where lastName || ', '  || firstName = ?1 and  (u.deletedFlag is null or u.deletedFlag = false)")
-				.setParameter(1, fullName).getResultList();
+		
+		
+		Query queryResearcherId = getEntityManager().createNativeQuery("select "
+				+ " researcher_id  from tracking_tasks_researcher  u  where full_name= ?1 ").setParameter(1, fullName);
+
+	    List<String> userListResearcherId = queryResearcherId.getResultList();
+	   // System.out.println("userListREsearcherid researcher id:" + userListResearcherId.get(0).toString());
+	
+	
+	
+		List<User> userList = getEntityManager().createQuery("from User u where lastName || ', '  || firstName = ?1 and id=?2 and  (u.deletedFlag is null or u.deletedFlag = false)")
+				.setParameter(1, fullName).setParameter(2, userListResearcherId.get(0).toString() ).getResultList();
 		if (userList.size()> 1 )
 			{
 			List<User> firstUserList = Collections.singletonList  (userList.get(0));
@@ -295,7 +306,7 @@ public class UserDAO extends BaseDAO
 			userList = firstUserList;
 			}
 		User user = (User) DataAccessUtils.requiredSingleResult(userList);
-		Hibernate.initialize(user.getViewpoint());
+		Hibernate.initialize(user.getViewpoint()); 
 		return user;
 		}
 	
