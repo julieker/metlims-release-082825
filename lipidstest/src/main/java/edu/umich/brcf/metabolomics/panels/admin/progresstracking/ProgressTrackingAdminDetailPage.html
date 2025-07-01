@@ -14,7 +14,7 @@
         });
 
         window.onbeforeunload = function(e) {
-            localStorage.setItem('scrollpos', window.scrollY);
+            localStorage.setItem('scrollpos', window.scrollY);   
         };
     </script>
 
@@ -37,7 +37,7 @@
 <script>
 $('html, body').on('dragstart', function (e)
 {
-  e.preventDefault();   
+  e.preventDefault();            
 });
 </script>
 
@@ -93,32 +93,40 @@ html, body{
 }
 section {
   position: relative;
- /* border: none;*/
+ /* border: none;*/    
   
 /* border-right: none;*/
  /* border-left: 1px solid #000;*/
-  border-right: 1px solid white;
+  border-right: 1px solid white;    
   
   padding-top: 43px;    
- 
+      
   /*background: #220;*/
   background-color : blue;     
   width: 1450px;      
 }
 section.positioned {
-  position: absolute;
+  position: relative;
   top:100px;
   left:100px;
   width:800px;
   box-shadow: 0 0 15px #220;
 }    
+
+
+
 .container {
-  overflow-y: auto;
-  /* height: 200px; */
-  height: 800px;
-  width: 1400px;  
-  background-color: transparent;    
+    overflow-y: scroll;  /* Always show vertical scrollbar */
+    overflow-x: scroll;  /* Always show horizontal scrollbar */
+    height: 70vh;        /* Responsive height using viewport units (adjust as needed) */
+    width: 90vw;         /* Responsive width using viewport units (adjust as needed) */
+    max-width: 1400px;   /* Optional: to ensure the maximum width is not exceeded */
+    background-color: transparent;
 }
+
+
+
+
 table {
   border-spacing: 0;
   width:100%;    
