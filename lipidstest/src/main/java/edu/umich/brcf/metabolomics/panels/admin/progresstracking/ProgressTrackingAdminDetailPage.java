@@ -85,17 +85,17 @@ import org.apache.wicket.markup.MarkupCache;
 
 public class ProgressTrackingAdminDetailPage extends WebPage
 	{
-	
+	     
 	@SpringBean
-	CompoundService compoundService;
+	CompoundService compoundService;     
 	AjaxLink lnkResetAssignTo;    
 	
 	String gdateOnHoldString;
-	String gdateCompletedString;
-	
-	// issue 61
+	String gdateCompletedString;             
+	     
+	// issue 61   
 	@SpringBean 
-	AliquotService aliquotService;    
+	AliquotService aliquotService;           
 	    
 	@SpringBean
 	AssayService assayService;     
@@ -137,7 +137,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 	DropDownChoice<String> experimentDD;
 	DropDownChoice<String> assayDescDD;
 	public GrabPILabelPanelTracking  piDD;
-	GrabContactLabelPanelTracking  caDD;
+	GrabContactLabelPanelTracking  caDD;   
 	
 	
 	//AjaxPIField userNameField;        
@@ -242,7 +242,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
     AjaxLink lnkButton;
     AjaxButton deleteButton;     
 
-    public ProgressTrackingAdminDetailPage(final String id) 
+    public ProgressTrackingAdminDetailPage(final String id)       
 		{
 		
     	assignedToMap = processTrackingService.populateAssignedToFullNameMap();
@@ -250,11 +250,11 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 		}
 
     
-    public final class ProgressTrackingAdminDetailPageForm extends Form 
+    public final class ProgressTrackingAdminDetailPageForm extends Form        
 		{	    
-    	
-    	String assignedTo ;    
-    	
+    	    
+    	String assignedTo ;                    
+    	         
     
     	EditProcessTrackingDetailDialog editProcessTrackingDetailDialog;
     	public List <ProcessTrackingDetails> getTrackingListForExpAssay ()
@@ -264,8 +264,8 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 			return glPTD;
 			}
     	String expID;
-    	String assayDescID;
-    	
+    	String assayDescID;     
+    	    
     	         
     	   @Override
     	public void onBeforeRender()
@@ -1265,10 +1265,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 								
 									};	
 									
-							tddcomments	= new WebMarkupContainer("tddcomments")
-									{
 								
-									};		
 								 			
 							listItem.add(tdContactWM)	;	
 							listItem.add(tdServiceWM);
@@ -1279,7 +1276,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 							listItem.add(tdDateCompleted);
 							// issue 328
 							listItem.add(tdCommentHeader);
-							listItem.add(tddcomments);
+						
 							
 							String htmlStr2 = "style = \"display:none;\"";
 							Label clabel2;
@@ -1336,8 +1333,8 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 								tdDateCompleted.add(clabel7 = new Label("datecompleted",   htmlStr2));	
 								clabel7.setVisible(false);
 								///define listItem.add(clabel8 = new Label("comments", new Model("--- "   )));				
-								tddcomments.add(clabel8 = new Label("comments", new Model("--- "   )));
-								tddcomments.setVisible(false);
+								
+								//tddcomments.setVisible(false);
 								// issue 285			
 								listItem.add(clabel9 = new Label("status", new Model("--- ")));		
 								clabel9.setVisible(false);
@@ -1379,7 +1376,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 			                
 							////
 							/// issue 350
-							///
+							///         
 							
 							         
 							
@@ -1389,7 +1386,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 									
 									&& batchHighlightMap.get(procTracDetails.getExperiment().getExpID() +procTracDetails.getAssay().getAssayId() +  procTracDetails.getAlternateName().substring(procTracDetails.getAlternateName().lastIndexOf("-B")) ).equals(procTracDetails.getProcessTracking().getTaskDesc())
 									)
-							        {
+							        {    
 								    clabel20.add(new AttributeModifier("style", "color:blue;"));	    
 								    tdDescription.add(new AttributeModifier("style", "background-color:white;"));
 							        }
@@ -1403,11 +1400,10 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 							/// issue 318 
 						//	definte tdCommentHeader.add(new AttributeModifier("id", procTracDetails.getJobid()));
 							
-							tddcomments.add(cLabel = new Label("comments", new Model(edu.umich.brcf.shared.util.io.StringUtils.isEmptyOrNull(procTracDetails.getComments()) ? "" : (  procTracDetails.getComments().length() > 20 ?  procTracDetails.getComments().substring(0,20) :  procTracDetails.getComments()          )    )));			
-							tddcomments.add(new AttributeModifier("id", procTracDetails.getJobid()));
-							cLabel.setEscapeModelStrings(false);
+			
+						//	cLabel.setEscapeModelStrings(false);    
 							// issue 285			
-							cLabel.add(AttributeModifier.replace("title",     edu.umich.brcf.shared.util.io.StringUtils.isEmptyOrNull(procTracDetails.getComments()) ? "" :   procTracDetails.getComments()       )); 
+						//	cLabel.add(AttributeModifier.replace("title",     edu.umich.brcf.shared.util.io.StringUtils.isEmptyOrNull(procTracDetails.getComments()) ? "" :   procTracDetails.getComments()       )); 
 							listItem.add(new Label("status", new Model(procTracDetails.getStatus())));		
 							listItem.add(editAjaxLink = buildLinkToEditTracking("editTrackingAdmin",procTracDetails,modal2));	
 							listItem.add(deleteAjaxLink = buildLinkToDeleteTracking("deleteTrackingAdmin",procTracDetails,modal2));	
@@ -1417,7 +1413,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 							expAssayStr = procTracDetails.getExperiment().getExpID() + procTracDetails.getAssay().getAssayId() ;
 							indexForDetail++;
 							}                
-						});	
+						});	                 
 			       
 			        
 	    	        }   ////////////// /////// end of constructor ProgressTrackingAdminDetailPage    
@@ -1880,12 +1876,13 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 			 Map <String, String> investigatorContactMap =  new HashMap<String, String>();
 			 for (ProcessTrackingDetails ptd : processTrackingService.listProcTrackDetails())   
 			 	 {	
-				 investigatorContactMap.put(ptd.getExperiment().getExpID(),ptd.getExperiment().getProject().getClient().getLab() + ";"  +  "<br>" + ptd.getExperiment().getProject().getContactPerson().getFullNameByLast() );
+				 // issue 394
+				 investigatorContactMap.put(ptd.getExperiment().getExpID(),ptd.getExperiment().getProject().getClient().getLab() + ";"   + ptd.getExperiment().getProject().getContactPerson().getFullNameByLast() );
 			 	 }   
 			 return investigatorContactMap;   
 			 }
 		      
-		 // issue 333
+		 // issue 333    
 		 /////////////////////////////////////////////////////////
 		 
 		 

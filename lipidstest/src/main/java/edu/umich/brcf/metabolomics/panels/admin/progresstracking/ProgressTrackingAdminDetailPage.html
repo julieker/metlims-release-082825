@@ -93,17 +93,18 @@ html, body{
 }
 section {
   position: relative;
+
  /* border: none;*/    
   
 /* border-right: none;*/
  /* border-left: 1px solid #000;*/
   border-right: 1px solid white;    
-  
+ 
   padding-top: 43px;    
       
   /*background: #220;*/
-  background-color : blue;     
-  width: 1450px;      
+  background-color : blue;        
+  width: 1570px;      
 }
 section.positioned {
   position: relative;
@@ -111,6 +112,7 @@ section.positioned {
   left:100px;
   width:800px;
   box-shadow: 0 0 15px #220;
+  
 }    
 
 
@@ -118,10 +120,11 @@ section.positioned {
 .container {
     overflow-y: scroll;  /* Always show vertical scrollbar */
     overflow-x: scroll;  /* Always show horizontal scrollbar */
-    height: 70vh;        /* Responsive height using viewport units (adjust as needed) */
+    height: 80vh;        /* Responsive height using viewport units (adjust as needed) */
     width: 90vw;         /* Responsive width using viewport units (adjust as needed) */
-    max-width: 1400px;   /* Optional: to ensure the maximum width is not exceeded */
+    max-width: 1550px;   /* Optional: to ensure the maximum width is not exceeded */
     background-color: transparent;
+    white-space: nowrap;
 }
 
 
@@ -168,7 +171,9 @@ th div{
 th:first-child div{
   border: none;
 }
-
+td, th {
+   padding: 2px 4px;
+}
 </style>
 <script>history.scrollRestoration = "manual"</script>
 </head>
@@ -211,7 +216,7 @@ th:first-child div{
 			        
 			         &nbsp;&nbsp;
 			        <span> Completed: </span>
-			        <input wicket:id="completed" type="checkbox"/>
+			        <input wicket:id="completed" type="checkbox"/>    
 			        
 			         &nbsp;&nbsp;
 			        <span> In Queue: </span>
@@ -325,7 +330,22 @@ th:first-child div{
    
    
        
-     <table id="scrollTable">   
+     <table id="scrollTable"   style="table-layout: fixed;"   >  
+     <colgroup>
+  <col style="width: 130px;">            <!-- 1st column: Experiment -->
+  <col style="width: 100px;">  <!-- 2nd column: Assay [adjust px as needed] -->
+  <col  style="width: 195px;"   >           <!-- 3rd column: Contact and PI -->
+  <col  style="width: 160px;"  >           <!-- 4th column: Sample Type -->   
+  <col   style="width: 303px;" >           <!-- 5 -->
+    <col style="width: 157px;">           <!-- 6 -->    
+  <col style="width: 98px;" >  <!-- 7 -->
+  <col style="width: 98px;" >           <!-- 8 -->
+  <col style="width: 87px;">           <!--9 -->
+  <col style="width: 80px;">           <!-- 10 -->
+    <col style="width: 80px;">           <!-- 11 -->                 
+
+  <!-- Add as many <col> as you have columns -->   
+</colgroup>     
      
        <thead>
         <tr>
@@ -333,28 +353,27 @@ th:first-child div{
             Experiment
             <div>Experiment </div>
           </th>
-         
-          <th>
+                 
+        
+          <th style="width:60px;white-space:nowrap;">
             Assay
-            <div>Assay </div>        
+            <div style="width:1px;white-space:nowrap;" >Assay </div>        
           </th>
+          
           
             <th >
            Contact and PI
-            <div  >Contact and PI </div>
+            <div  >Contact and PI </div>       
           </th>
           
-              <th >
-           Service Request ID
-            <div  >Service Request ID </div>
-          </th>
+        
           
             <th>
             Sample Type
             <div>Sample Type </div>
           </th>
        
-          <th>
+          <th >
             Description
             <div>Description </div>
           </th>
@@ -379,11 +398,7 @@ th:first-child div{
             <div>Status</div>
           </th>
           
-          <th>
-            Comments
-            <div>Comments</div>
-          </th>
-          
+         
             <th>
             <div></div>
           </th>
@@ -418,34 +433,33 @@ th:first-child div{
        
        <td><span></span></td>
        -->
-        <td>
+        <td nowrap>    
         <a wicket:id = "eLink">
-        <span wicket:id = "experimentID">Huckleberry Finn</span>     
+        <span  wicket:id = "experimentID">Huckleberry Finn</span>          
         </a> 
       
           <button  wicket:id="expandComments"     style="text-decoration: none;  background-color: transparent; outline: none;  border: none;">    
-			        <span style = "margin-left : 20px; color : blue; font-size : 90%; font-weight : 800"  wicket:id="linktext">
+			        <span style = "margin-left : 1px; color : blue; font-size : 90%; font-weight : 800"  wicket:id="linktext">
 			        </span>
-			      </button>
-		            
+			      </button>   
+		                
         </td>
-        <td wicket:id = "tdCommentHeader"  tabindex="-1"><span wicket:id = "assayID">Huckleberry Finn</span></td>
-        <td wicket:id="tdContact" ><span   wicket:id = "ContactPI"></span></td>
-           <td wicket:id = "tdService" ><span wicket:id = "serviceRequest">Huckleberry Finn</span></td> 
-           <td wicket:id = "tdSampleType"><span wicket:id = "sampleType">Huckleberry Finn</span></td>     
-          <td wicket:id = "tdDescription"><span wicket:id = "taskdescription">Huckleberry Finn</span></td>
-          <td wicket:id = "tdAssignedTo" ><span wicket:id = "assignedto">Huckleberry Finn</span></td>
-		  <td wicket:id = "tdDateStarted"><span wicket:id = "dateStarted">Huckleberry Finn</span></td>
+        <td  style="width:1px;" wicket:id = "tdCommentHeader"  tabindex="-1"><span style="width:1px;white-space:nowrap;" wicket:id = "assayID">Huckleberry Finn</span></td>
+        <td  wicket:id="tdContact" ><span   wicket:id = "ContactPI"></span></td>
+           <td  wicket:id = "tdSampleType"><span wicket:id = "sampleType">Huckleberry Finn</span></td>     
+          <td  wicket:id = "tdDescription" ><span wicket:id = "taskdescription">Huckleberry Finn</span></td>
+          <td  wicket:id = "tdAssignedTo" ><span wicket:id = "assignedto">Huckleberry Finn</span></td>
+		  <td  wicket:id = "tdDateStarted"><span wicket:id = "dateStarted">Huckleberry Finn</span></td>
         
-           <td wicket:id = "tdDateCompleted"> <span wicket:id = "datecompleted">Mark Twain</span></td>
+           <td  wicket:id = "tdDateCompleted"> <span wicket:id = "datecompleted">Mark Twain</span></td>   
            
                       
-           <td><span  wicket:id = "status">(123) 456-7890</span></td>       
-           <td tabindex="-1"  wicket:id = "tddcomments"><span  wicket:id = "comments">(123) 456-7890</span></td> 
+           <td ><span  wicket:id = "status">(123) 456-7890</span></td>                 
+       
            <td> <a wicket:id = "editTrackingAdmin" href="#"><span wicket:id = "editLabel"></span></a> </td>
            <td> 
                   
-           <!--  
+           <!--       
            <a wicket:id = "deleteTrackingAdmin" href="#"><span wicket:id = "deleteLabel">Huckleberry Finn</span>
             </a> 
             -->   
