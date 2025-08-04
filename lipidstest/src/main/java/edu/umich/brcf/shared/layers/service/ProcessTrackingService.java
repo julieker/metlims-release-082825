@@ -10,6 +10,7 @@ import javax.persistence.Query;
 import org.springframework.transaction.annotation.Transactional;
 
 import edu.emory.mathcs.backport.java.util.Collections;
+import edu.umich.brcf.metabolomics.layers.domain.GenusSpecies;
 import edu.umich.brcf.shared.layers.dao.AssayDAO;
 import edu.umich.brcf.shared.layers.dao.ExperimentDAO;
 import edu.umich.brcf.shared.layers.dao.ProcessTrackingDAO;
@@ -175,6 +176,15 @@ public class ProcessTrackingService
 		return glPTD;
 		} 
 	
+	// issue 394
+	public List<ProcessTrackingDetails> loadAllTasksAssigned(String expId, String assayDescId, boolean allExpAssay, String assignedTo, boolean isCurrent, boolean isInProgress, boolean isOnHold, boolean isCompleted, boolean isInQueue, boolean isGant, String pInput, String cInput, boolean finishedExps, boolean upComing, String genus, String sampleTypestr)
+	{
+		List<ProcessTrackingDetails> glPTD = processTrackingDao.loadAllTasksAssigned(expId,assayDescId, allExpAssay, assignedTo, isCurrent, isInProgress, isOnHold, isCompleted, isInQueue, isGant, pInput, cInput, upComing, genus, sampleTypestr);
+		if (!isGant)
+			glPTD = grabNonFinishedProjects(finishedExps, glPTD);
+		return glPTD;
+	} 
+
 	
 	// issue 342
 	 public List<String> loadFinishedExperiments ()
@@ -206,6 +216,13 @@ public class ProcessTrackingService
 	 	{
 		 return processTrackingDao.createSampleTypeStringMapFromList();
 	 	}
+	
+	// issue 394
+	public Map <String, String> createGenusStringMapFromList ()
+	 	{
+		 return processTrackingDao.createGenusStringMapFromList();
+	 	}
+	
 	
 	 public List<Object []> loadTasksAssignedForUser(String email)
 	    {
@@ -935,6 +952,27 @@ public class ProcessTrackingService
 		return  processTrackingDao.nullTaskDesc();
 		} 
 	     
+	public List <String> loadExperimentsGenus (String genusId)
+		{
+		return processTrackingDao.loadExperimentsGenus(genusId);
+		}
+	 
+	public List <String> loadExperimentSampleType (String sampeleTypeDesc)
+		{
+		return processTrackingDao.loadExperimentsSampleType(sampeleTypeDesc);
+		} 
+	
+	/// issue 394
+	public List <String>  limitedGenusSpecies_tracking(String str)
+		{
+		
+		return processTrackingDao.limitedGenusSpecies_tracking(str);
+		}
+	
+	public List<String> getMatchingTypes_tracking(String str)
+		{
+		return processTrackingDao.getMatchingTypes_tracking(str);
+		}
 	 
 	 //////////////////////////////////
     }

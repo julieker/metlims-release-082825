@@ -18,8 +18,10 @@ import org.springframework.stereotype.Repository;
 import com.mysql.jdbc.StringUtils;
 import edu.umich.brcf.shared.layers.domain.ProcessTracking;
 import edu.umich.brcf.shared.layers.domain.ProcessTrackingDetails;
+import edu.umich.brcf.shared.layers.domain.SampleType;
 import edu.umich.brcf.shared.layers.domain.User;
 import edu.umich.brcf.shared.layers.domain.Workflow;
+import edu.umich.brcf.metabolomics.layers.domain.GenusSpecies;
 import edu.umich.brcf.shared.layers.domain.Assay;
 import edu.umich.brcf.shared.layers.domain.DefaultTrackingTasks;
 import edu.umich.brcf.shared.layers.domain.Experiment;
@@ -129,6 +131,41 @@ public class ProcessTrackingDAO extends BaseDAO
 	     return sampleTypeMap;
 		 }
 	
+	//////// create issue 394
+	
+	
+	public Map <String, String>  createGenusStringMapFromList( )
+		{
+		Map <String, String> genusMap =  new HashMap<String, String>();
+		String genusString = "";
+		Query query = getEntityManager().createNativeQuery("select distinct cast(genus_name as VARCHAR2(150)), exp_id from sample_assays t0, our_genusspecies t1, sample t2 "
+				+ " where t0.sample_id = t2.sample_id and t1. GENUS_SPECIES_ID = t2.GENUSORSPECIES_ID and exp_id in (select exp_id from tracking_tasks_details) ");		
+		
+		List <Object []> genusObjs = query.getResultList();
+	    
+		Query queryExp = getEntityManager().createNativeQuery("select distinct exp_id from tracking_tasks_details");
+		
+		for (Object sExp : queryExp.getResultList())
+		    {
+			genusString = "";
+			for (Object [] obj : genusObjs)
+				{
+				if (!obj[1].toString().equals(sExp.toString()))
+					continue;
+				genusString = genusString + obj[0].toString() +  ", ";
+				}
+			if (!StringUtils.isNullOrEmpty(genusString))	
+			    {
+				genusString = genusString.trim();
+				genusString= genusString.substring(0,genusString.length()-1);
+				genusMap.put(sExp.toString(), genusString);
+			    }
+			}
+	     return genusMap;
+		 }
+	
+	
+	///////////////////////////////////////////////
 	public List <Object[]> grabSampleTypeStringFromList( String expID,String wfID)
 		{
 		String sampleTypeString = "";
@@ -353,6 +390,23 @@ public class ProcessTrackingDAO extends BaseDAO
 		return loadAllTasksAssigned(expId, assayDescId ,  allExpAssay,  assignedTo, isCurrent, isInProgress,  isOnHold, isComplete,  isInqueue,isGantt, piInput,  contactInput, true);
 		}
 	
+	public List <String> loadExperimentsGenus (String genusId)
+		{
+		List <String> expList = new ArrayList <String> ();
+		expList = getEntityManager().createNativeQuery("select distinct t2.exp_id from tracking_tasks_details t1, sample t2, our_genusspecies t3 where t1.exp_id = t2.exp_id and t2.GENUSORSPECIES_ID =  t3.GENUS_SPECIES_ID and t3.genus_name = ?1 ").setParameter(1, genusId).getResultList();
+		return expList;
+		}
+	
+	public List <String> loadExperimentsSampleType (String sampleTypeDesc)
+		{
+		List <String> expList = new ArrayList <String> ();
+		expList = getEntityManager().createNativeQuery("select distinct t2.exp_id from tracking_tasks_details t1, sample t2, sample_type t3 where t1.exp_id = t2.exp_id and t2.SAMPLE_TYPE_ID =  t3.SAMPLE_TYPE_ID and t3.description  = ?1 ").setParameter(1, sampleTypeDesc).getResultList();
+		return expList;
+	    }
+	
+	
+	
+	
 	
 	//// issue 355
 	public List<ProcessTrackingDetails> loadAllTasksAssigned(String expId, String assayDescId , boolean allExpAssay, String assignedTo, boolean isCurrent, boolean isInProgress, boolean isOnHold, boolean isComplete, boolean isInqueue, boolean isGantt, String piInput, String contactInput, boolean isUpComing)
@@ -521,6 +575,250 @@ public class ProcessTrackingDAO extends BaseDAO
 		return ptdListWF;   
 		} 
 	
+	
+	// issue 394
+	//////////////////////////////////////////////////////////////
+	
+	
+	
+	public List<ProcessTrackingDetails> loadAllTasksAssigned(String expId, String assayDescId , boolean allExpAssay, String assignedTo, boolean isCurrent, boolean isInProgress, boolean isOnHold, boolean isComplete, boolean isInqueue, boolean isGantt, String piInput, String contactInput, boolean isUpComing, String genus, String sampleType)
+	{
+	List<ProcessTrackingDetails> ptdListWF = new ArrayList <ProcessTrackingDetails> ();
+	List<ProcessTrackingDetails> ptdListWFInProgress = new ArrayList <ProcessTrackingDetails> ();
+	List<ProcessTrackingDetails> ptdListWFOnHold = new ArrayList <ProcessTrackingDetails> ();
+	List<ProcessTrackingDetails> ptdList = new ArrayList <ProcessTrackingDetails> ();       
+	ProcessTrackingDetails pd;
+	// issue 273
+	if (allExpAssay && StringUtils.isNullOrEmpty(assayDescId))
+		{
+		ptdList =  getEntityManager().createQuery("from ProcessTrackingDetails pd  order by   experiment.expID, assay.assayId, detailOrder  ")
+		.getResultList();     
+		}
+	else if ((allExpAssay || StringUtils.isNullOrEmpty(expId)) && !StringUtils.isNullOrEmpty(assayDescId))
+		ptdList =  getEntityManager().createQuery("from ProcessTrackingDetails pd  where pd.assay.assayId= ?2  order by   experiment.expID, assay.assayId, detailOrder  ").setParameter(2, assayDescId)
+		.getResultList();
+	else if (StringUtils.isNullOrEmpty(expId) || StringUtils.isNullOrEmpty(assayDescId))
+		//return ptdListWF;
+		ptdList =  getEntityManager().createQuery("from ProcessTrackingDetails pd where pd.experiment.expID = ?1  order by experiment.expID, assay.assayId, detailOrder  ").setParameter(1,  expId).getResultList();
+	else 
+	    ptdList =  getEntityManager().createQuery("from ProcessTrackingDetails pd where pd.experiment.expID = ?1 and pd.assay.assayId= ?2 order by detailOrder  ").setParameter(1,  expId).setParameter(2, assayDescId)
+			.getResultList();
+	int i = 0;
+	String prevExp = "";
+	String prevAssay = "";
+	boolean itBelongs = false;
+	for (ProcessTrackingDetails ptd : ptdList)
+		{
+	
+		itBelongs = false; 
+		// issue 290               
+		initializeTheKids(ptd, new String[] { "processTracking", "assignedTo", "experiment", "assay"});
+		initializeTheKids(ptd.getExperiment(), new String[] { "project"});
+		//////if ( ptd.getWorkflow().getWfDesc().equals(wfDescString))
+
+		//if (isCurrent && ptd.getStatus().equals("Completed"))
+	   //		continue;
+		if (isInProgress && ptd.getStatus().equals("In progress"))
+			{
+			if ( (!StringUtils.isNullOrEmpty(assignedTo) &&  ptd.getAssignedTo().getFullNameByLast().equals(assignedTo) && ptd.getStatus().equals("In progress")) ||
+					(StringUtils.isNullOrEmpty(assignedTo)  && ptd.getStatus().equals("In progress"))
+					)
+				//ptdListWF.add(ptd);
+			    itBelongs = true;
+		
+			}
+		// issue 290
+		
+		else if (isOnHold && ptd.getStatus().equals("On hold"))
+			{
+			if ( (!StringUtils.isNullOrEmpty(assignedTo) &&  ptd.getAssignedTo().getFullNameByLast().equals(assignedTo) && ptd.getStatus().equals("On hold")) ||
+					(StringUtils.isNullOrEmpty(assignedTo)  && ptd.getStatus().equals("On hold")))
+					{
+				    // ptdListWF.add(ptd);  
+				    itBelongs = true;
+					}
+			}
+	
+		
+		else if (isComplete && ptd.getStatus().equals("Completed"))
+			{
+			if ( (!StringUtils.isNullOrEmpty(assignedTo) &&  ptd.getAssignedTo().getFullNameByLast().equals(assignedTo) && ptd.getStatus().equals("Completed")) ||
+					(StringUtils.isNullOrEmpty(assignedTo)  && ptd.getStatus().equals("Completed")))
+					{
+				    // ptdListWF.add(ptd);  
+					itBelongs = true;
+					}
+			}
+
+		
+		// issue 290
+		else if (isInqueue && ptd.getStatus().equals("In queue"))
+			{
+			if ( (!StringUtils.isNullOrEmpty(assignedTo) &&  ptd.getAssignedTo().getFullNameByLast().equals(assignedTo) && ptd.getStatus().equals("In queue")) ||
+					(StringUtils.isNullOrEmpty(assignedTo)  && ptd.getStatus().equals("In queue")))
+					{
+				    //ptdListWF.add(ptd); 
+				    itBelongs = true;     
+					}
+			}     
+		
+		else if (isUpComing && ptd.getStatus().equals("Upcoming"))
+			{
+			if ( (!StringUtils.isNullOrEmpty(assignedTo) &&  ptd.getAssignedTo().getFullNameByLast().equals(assignedTo) && ptd.getStatus().equals("Upcoming")) ||
+					(StringUtils.isNullOrEmpty(assignedTo)  && ptd.getStatus().equals("Upcoming")))
+					{
+				    //ptdListWF.add(ptd); 
+				    itBelongs = true;     
+					}
+			}   
+	
+	   if (!StringUtils.isNullOrEmpty(assignedTo) && !assignedTo.equals("All Users"))
+			{
+			if (! ptd.getAssignedTo().getFullNameByLast().equals(assignedTo)    )
+				{
+				itBelongs = false;              
+				}    
+			}
+	   
+	   if (itBelongs == true)
+	       ptdListWF.add(ptd);
+			
+	  
+	   }
+	
+	 List<ProcessTrackingDetails> ptdListWFTemp = new ArrayList <ProcessTrackingDetails> ();
+	
+	 // issue 333   
+	 if (!StringUtils.isNullOrEmpty(piInput))			 
+	 	{   
+	    for (ProcessTrackingDetails ptd : ptdListWF)
+	    	{
+	    	if ((ptd.getExperiment().getProject().getClient().getLab().contains(piInput)))    		
+				{
+				ptdListWFTemp.add(ptd);       
+				}
+			
+	    	}
+	    ptdListWF = new ArrayList <ProcessTrackingDetails> ();
+	    ptdListWF.addAll(ptdListWFTemp);    
+	 	}       
+     ptdListWFTemp = new ArrayList <ProcessTrackingDetails> ();
+	 // issue 333   
+	 if (!StringUtils.isNullOrEmpty(contactInput))			 
+	 	{   
+	    for (ProcessTrackingDetails ptd : ptdListWF)
+	    	{
+	    	if (ptd.getExperiment().getProject().getContactPerson().getFullNameByLast().contains(contactInput))    		
+				{
+				ptdListWFTemp.add(ptd);
+				}
+			
+	    	}    
+	    ptdListWF = new ArrayList <ProcessTrackingDetails> ();
+	    ptdListWF.addAll(ptdListWFTemp);
+	 	}
+	 
+	     
+	// issue 290
+	  ptdListWFTemp = new ArrayList <ProcessTrackingDetails> ();
+	  //ptdListWFTemp.addAll(ptdListWF);
+	  i=0;
+	  for (ProcessTrackingDetails ptd : ptdListWF) 
+		  {
+		  if (i==0 && !isGantt)                  
+				{
+			    ptdListWFTemp.add(new ProcessTrackingDetails(" ", null, null, null, " ",  null,  ptd.getExperiment(), null, " ", ptd.getAssay(), " ", null, 
+						null)); 
+				} 
+		  else if (i>0 && !isGantt)   
+				{
+				if ( (!prevAssay.equals(ptd.getAssay().getAssayId()) || !prevExp.equals(ptd.getExperiment().getExpID()))  )   
+					ptdListWFTemp.add(new ProcessTrackingDetails(" ", null, null, null, " ",  null,  ptd.getExperiment(), null, " ", ptd.getAssay(), " ", null, 
+									null));
+				} 
+		  ptdListWFTemp.add(ptd);
+		  prevExp = ptd.getExperiment().getExpID();    
+		  prevAssay = ptd.getAssay().getAssayId();
+		  i++;    
+		  }  
+	 
+	ptdListWF = new ArrayList <ProcessTrackingDetails> ();
+	ptdListWF.addAll(ptdListWFTemp);
+	
+	
+	
+	/// issue 394
+	////////////////////////////////////////////////////////////////////////// genus and sample type
+	
+
+if (!StringUtils.isNullOrEmpty(sampleType))
+{
+	
+    List <String> stList = loadExperimentsSampleType(sampleType);
+  
+    List <ProcessTrackingDetails> stDetails = new ArrayList <ProcessTrackingDetails> ();
+    for (ProcessTrackingDetails lptd: ptdListWF) 
+    	{
+    	if (stList.contains(lptd.getExperiment().getExpID()))
+    			{
+    		    stDetails.add(lptd);
+    			}    
+    	}
+    
+    ptdListWF = new ArrayList <ProcessTrackingDetails> ();
+    ptdListWF.addAll(stDetails);
+  //  target.add(progressTrackingAdminDetailPageForm);
+ 
+	
+}	   
+	
+	
+	//////////////////////////////////////////////////////////////////////////////////////////////////
+    
+    
+	/// issue 394
+	////////////////////////////////////////////////////////////////////////// genus and sample type
+	
+
+	if (!StringUtils.isNullOrEmpty(genus))
+		{
+	    List <String> genusList = loadExperimentsGenus(genus);
+
+	    List <ProcessTrackingDetails> genusDetails = new ArrayList <ProcessTrackingDetails> ();
+	    for (ProcessTrackingDetails lptd: ptdListWF) 
+	    	{
+	    	if (genusList.contains(lptd.getExperiment().getExpID()))
+	    			{
+	    			genusDetails.add(lptd);
+	    			}    
+	    	}
+
+	    ptdListWF = new ArrayList <ProcessTrackingDetails> ();
+	    ptdListWF.addAll(genusDetails);
+
+	  //  target.add(progressTrackingAdminDetailPageForm);
+	  //  System.out.println("here is glptd size:" + glPTD.size());
+		}
+	
+	
+	     
+	//////////////////////////////////////////////////////////////////////////////////////////////////  
+    
+    
+    
+    
+	return ptdListWF;   
+	}
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	///////////////////////////////////////////////////////////////
 	// issue 298
 	 public List<ProcessTrackingDetails> addBlankLinksToPtdList (List<ProcessTrackingDetails> ptdListWF, boolean isGantt)
 	     {
@@ -971,5 +1269,26 @@ public class ProcessTrackingDAO extends BaseDAO
 		List <String> batchList = query.getResultList();
 		return batchList;
 		} 
+	 
+	 // issue 394
+		public List <String> limitedGenusSpecies_tracking(String str)
+			{
+			Query query = getEntityManager().createNativeQuery("select distinct genus_name from our_genusspecies g , sample s, tracking_tasks_details t1 where s.exp_id = t1.exp_id and s.GENUSORSPECIES_ID=g.GENUS_SPECIES_ID  and genus_name like '" + str + "%' order by g.genus_name");
+			query.setMaxResults(70);
+			List<String> list = query.getResultList();
+			return list;
+			}
+		
+	 // issue 394
+		public List<String> getMatchingTypes_tracking(String str)
+			{
+			Query query = getEntityManager().createNativeQuery("select distinct description from sample_type st, sample s, tracking_tasks_details t where t.exp_id = s.exp_id and s.sample_type_id = st.sample_type_id and lower(st.description) like '"
+					+ str.toLowerCase() + "%' order by st.description");
+		
+			query.setMaxResults(50);
+			List<String> typeList = query.getResultList();
+			return typeList;
+			}	
+		
 	 
 	}

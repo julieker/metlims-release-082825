@@ -42,6 +42,18 @@ $('html, body').on('dragstart', function (e)
 </script>
 
 <style> 
+
+   
+        .wicket-aa {
+            background-color: white !important;  /* Makes the suggestions list yellow */
+        }
+        .wicket-aa .wicket-aa-item {
+            background-color: yellow !important;  /* Each list item */
+        }
+ 
+
+
+
 table.scroll {
     /* width: 100%;  /* Optional */
     /* border-collapse: collapse; */
@@ -104,7 +116,8 @@ section {
       
   /*background: #220;*/
   background-color : blue;        
-  width: 1570px;      
+ /* width: 1630px;   */
+ width: 99vw;    
 }
 section.positioned {
   position: relative;
@@ -121,8 +134,8 @@ section.positioned {
     overflow-y: scroll;  /* Always show vertical scrollbar */
     overflow-x: scroll;  /* Always show horizontal scrollbar */
     height: 80vh;        /* Responsive height using viewport units (adjust as needed) */
-    width: 90vw;         /* Responsive width using viewport units (adjust as needed) */
-    max-width: 1550px;   /* Optional: to ensure the maximum width is not exceeded */
+    width: 96vw;         /* Responsive width using viewport units (adjust as needed) */
+    max-width: 1590px;   /* Optional: to ensure the maximum width is not exceeded */
     background-color: transparent;
     white-space: nowrap;
 }
@@ -239,28 +252,40 @@ td, th {
                     <tr>
                        
                    <td nowrap>           
-                   <span style=" white-space:nowrap;"> Search by assigned to: </span>
+                   <span style=" white-space:nowrap;"> Assigned to: </span>
                    </td> 
-                   <td nowrap>     
+                   <td nowrap>    
+                   
+            
                              
-                   <span style=" white-space:nowrap;"> Search by experiment: </span>
+                   <span style=" white-space:nowrap;"> Experiment: </span>
                   </td> 
-                   <td nowrap >
-                             
-                   <span style=" white-space:nowrap;" > Search by assay: </span>
+                  <td nowrap>                         
+                   <span style=" white-space:nowrap;" > Assay: </span>
+                   </td>
+                   
+                  <td nowrap>           
+                   <span style=" white-space:nowrap;">  Genus type: </span>
                    </td> 
+                   
+                   <td nowrap> 
+                   <span style=" white-space:nowrap;"> Sample type: </span>
+                   </td> 
+                   
+                    
+                   
                    <td nowrap style="width: 90px;">
                         
-                   <span style=" white-space:nowrap; "> Search by PI: </span>
-                   &nbsp;&nbsp;&nbsp;&nbsp;
+                   <span style=" white-space:nowrap; ">  PI: </span>
+                   &nbsp;
                    <span style=" white-space:nowrap; "> All PIs: </span>
                       <input id="allPI" wicket:id="allPIs" type="checkbox"/>
                    </td>
                    
                    <td nowrap style="width: 90px;">
                    
-                   <span style="white-space:nowrap;"> Search by Contact: </span>
-                    &nbsp;&nbsp;&nbsp;&nbsp;
+                   <span style="white-space:nowrap;"> Contact: </span>
+                    &nbsp;
                    <span style=" white-space:nowrap; "> All Contacts: </span>
                       <input id="allcon" wicket:id="allContacts" type="checkbox"/>
                    </td>
@@ -273,22 +298,57 @@ td, th {
                  <select wicket:id = "assignedTo"></select> 
                  </td>
                    <td nowrap >
+                   
                  <select  wicket:id = "experimentDropDown"></select>
                  </td>
+                 
+                  
+                   
+                 
+           
+                
+                 
+                 
+                 
+                 
+                 
                   <td  nowrap >  
-                 <select  wicket:id = "assayDescDropDown"></select>   
+                 <select style="width: 200px;" wicket:id = "assayDescDropDown"></select>   
                  
                      </td> 
-                     <td nowrap>  
+                     
+                     
+                      <td style="width: 60px"><input wicket:id = "genusName" type="text" value="Moes Metabolome" size="20" />
+                   
+                   <span wicket:id="hiddengenus">value</span>
+                   
+                   </td>
+                  
+                  
+                   <td   style="width: 60px"> <input wicket:id = "sampleTypeDesc" type="text" value="Moes Metabolome" size="20" />
+                   
+                   <span wicket:id="hiddenSampleType">value</span>   
+                   
+                   </td>
+                   
+                     
+                        
+                     
+                     
+                     
+                     
+                     <td  style="width:30px;"  nowrap>  
+                     
+                     
                      
                                                                               
                 
-                     <span style=" white-space:nowrap; width:90px;" wicket:id = "PIDropDown"></span>
+                     <span style=" white-space:nowrap; width:30px;" wicket:id = "PIDropDown"></span>
                      
                      </td>
                      
-                     <td nowrap >
-                     <span style=" white-space:nowrap; width:90px; " wicket:id = "CADropDown"></span>
+                     <td style="width:30px;" nowrap >
+                     <span style=" white-space:nowrap; width:30px; " wicket:id = "CADropDown"></span>   
                      
                      </td>
                      </tr>
@@ -330,19 +390,20 @@ td, th {
    
    
        
-     <table id="scrollTable"   style="table-layout: fixed;"   >  
+     <table id="scrollTable" wicket:id="tbody"  style="table-layout: fixed;"   >  
      <colgroup>
   <col style="width: 130px;">            <!-- 1st column: Experiment -->
   <col style="width: 100px;">  <!-- 2nd column: Assay [adjust px as needed] -->
   <col  style="width: 195px;"   >           <!-- 3rd column: Contact and PI -->
   <col  style="width: 160px;"  >           <!-- 4th column: Sample Type -->   
-  <col   style="width: 303px;" >           <!-- 5 -->
-    <col style="width: 157px;">           <!-- 6 -->    
-  <col style="width: 98px;" >  <!-- 7 -->
-  <col style="width: 98px;" >           <!-- 8 -->
-  <col style="width: 87px;">           <!--9 -->
-  <col style="width: 80px;">           <!-- 10 -->
-    <col style="width: 80px;">           <!-- 11 -->                 
+  <col  style="width: 80px;"  >           <!-- 5th column: Genus --> 
+  <col   style="width: 303px;" >           <!-- 6 -->
+    <col style="width: 157px;">           <!-- 7 -->    
+  <col style="width: 98px;" >  <!-- 8 -->
+  <col style="width: 98px;" >           <!--9 -->
+  <col style="width: 87px;">           <!--10 -->
+  <col style="width: 80px;">           <!-- 11 -->
+    <col style="width: 80px;">           <!-- 12 -->                 
 
   <!-- Add as many <col> as you have columns -->   
 </colgroup>     
@@ -371,6 +432,11 @@ td, th {
             <th>
             Sample Type
             <div>Sample Type </div>
+          </th>
+          
+             <th>
+            Genus
+            <div>Genus </div>
           </th>
        
           <th >
@@ -416,6 +482,7 @@ td, th {
      <!--  
       <tbody >
       -->
+   
       
        <!--  
        <tr wicket:id = "wfDesc">Huckleberry Finn</span></td>
@@ -446,12 +513,13 @@ td, th {
         </td>
         <td  style="width:1px;" wicket:id = "tdCommentHeader"  tabindex="-1"><span style="width:1px;white-space:nowrap;" wicket:id = "assayID">Huckleberry Finn</span></td>
         <td  wicket:id="tdContact" ><span   wicket:id = "ContactPI"></span></td>
-           <td  wicket:id = "tdSampleType"><span wicket:id = "sampleType">Huckleberry Finn</span></td>     
+           <td  wicket:id = "tdSampleType"><span wicket:id = "sampleType">Huckleberry Finn</span></td>   
+            <td  wicket:id = "tdgenus"><span wicket:id = "genus">Huckleberry Finn</span></td>     
           <td  wicket:id = "tdDescription" ><span wicket:id = "taskdescription">Huckleberry Finn</span></td>
           <td  wicket:id = "tdAssignedTo" ><span wicket:id = "assignedto">Huckleberry Finn</span></td>
 		  <td  wicket:id = "tdDateStarted"><span wicket:id = "dateStarted">Huckleberry Finn</span></td>
         
-           <td  wicket:id = "tdDateCompleted"> <span wicket:id = "datecompleted">Mark Twain</span></td>   
+           <td  wicket:id = "tdDateCompleted"> <span wicket:id = "datecompleted">Mark Twain</span></td>       
            
                       
            <td ><span  wicket:id = "status">(123) 456-7890</span></td>                 
@@ -476,6 +544,8 @@ td, th {
             
             
         </tr>
+        
+    
        <!--  
       </tbody>
       -->
