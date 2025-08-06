@@ -1950,7 +1950,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 				    
 				
 				
-			     public void onComponentTagBody(final MarkupStream markupStream, final ComponentTag openTag)
+			    /*  public void onComponentTagBody(final MarkupStream markupStream, final ComponentTag openTag)
 					{
 					List<?> choices = getChoices();
 					final AppendingStringBuffer buffer = new AppendingStringBuffer((choices.size() * 50) + 16);
@@ -1964,7 +1964,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 						}
 					buffer.append('\n');
 					replaceComponentTagBody(markupStream, openTag, buffer);
-					}
+					}*/
 				
 				
 				
