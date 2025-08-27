@@ -1094,19 +1094,32 @@ if (!StringUtils.isNullOrEmpty(sampleType))
 		{
 		// issue 287
 		Query query2 = null;
+		// issue 401
 		if (edu.umich.brcf.shared.util.utilpackages.StringUtils.isEmptyOrNull((eid)))
-	        query2 = getEntityManager().createNativeQuery("select distinct cast(assay_name as VARCHAR2(150)), "
+	      /*  query2 = getEntityManager().createNativeQuery("select distinct cast(assay_name as VARCHAR2(150)), "
 	        		+ " cast(t1.assay_id as VARCHAR2(4))  " + 
 	        		 "  from tracking_tasks_details t1, assays t2   " + 
-	        		 "   where t1.assay_id = t2.assay_id ");
+	        		 "   where t1.assay_id = t2.assay_id ");*/
+		
+			 query2 = getEntityManager().createNativeQuery("select distinct cast(assay_name as VARCHAR2(150)), "
+		        		+ " cast(assay_id as VARCHAR2(4))  " + 
+		        		 " from  assays t2  where assay_id not in (select assay_id from assays_archive) order by 1  "  
+		        		);
+			
+			
 		else 
-			query2 = getEntityManager().createNativeQuery("select cast(a.assay_name as VARCHAR2(150)), "
+			  query2 = getEntityManager().createNativeQuery("select cast(a.assay_name as VARCHAR2(150)), "
 									+ " cast(a.assay_id as VARCHAR2(4)) from (select s.sample_id from Sample s where s.exp_id ="
 									+ "?1"
 									+ ") t"
 									+ " inner join Sample_Assays sa on t.sample_id = sa.sample_id "
-									+ " inner join Assays a on sa.assay_id = a.assay_id and a.assay_id in (select distinct assay_id from tracking_tasks_details) "
-									+ " group by a.assay_name, a.assay_id").setParameter(1,eid) ;		
+									+ " inner join Assays a on sa.assay_id = a.assay_id  where a.assay_id not in (select assay_id from assays_archive) "
+									+ " group by a.assay_name, a.assay_id order by 1 ").setParameter(1,eid) ; 
+									
+									
+	
+		      
+		
 		ArrayList<String> labelledAssays = new ArrayList<String>();
 		List<Object[]> assayList = query2.getResultList();	
 		for (Object[] assayResult : assayList)

@@ -197,9 +197,9 @@ public class AssayDAO extends BaseDAO
 								+ " cast(a.assay_id as VARCHAR2(4)) from (select s.sample_id from Sample s where s.exp_id ="
 								+ "?1"
 								+ ") t"
-								+ " inner join Sample_Assays sa on t.sample_id = sa.sample_id "
-								+ " inner join Assays a on sa.assay_id = a.assay_id "
-								+ " group by a.assay_name, a.assay_id").setParameter(1,eid) ;		
+								+ " inner join Sample_Assays sa on t.sample_id = sa.sample_id  "
+								+ " inner join Assays a on sa.assay_id = a.assay_id where a.assay_id not in (select assay_id from assays_archive)"
+								+ " group by a.assay_name, a.assay_id order by 1").setParameter(1,eid) ;		
 		ArrayList<String> labelledAssays = new ArrayList<String>();
 		List<Object[]> assayList = query2.getResultList();	
 		for (Object[] assayResult : assayList)
