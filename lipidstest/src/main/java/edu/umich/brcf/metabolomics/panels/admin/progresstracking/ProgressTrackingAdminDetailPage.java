@@ -1106,7 +1106,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 			});
 			
 			
-			//////////////////////////////////
+			//////////////////////////////////   
 			
 			
 			
@@ -1119,7 +1119,7 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 			        // Here, the model of genusField has changed.
 			        target.add(genusLabel);  // Refresh the label in the browser
 			        glPTD = processTrackingService.loadAllTasksAssigned(expID, StringParser.parseId(assayDescID), StringUtils.isNullOrEmpty(expID) || expID.equals("All Experiments") , assignedTo, false, inProgress, onHold, completed, inQueue, false, piDD.userNameField.getDefaultModelObjectAsString(),   caDD.userNameField.getDefaultModelObjectAsString(), finishedExp, upComing,genusLabel.getDefaultModelObjectAsString(),sampleTypeLabel.getDefaultModelObjectAsString());
-			     
+			        
 			        
 			        /// issue 394
 			       target.add(tbody);
@@ -1879,9 +1879,17 @@ public class ProgressTrackingAdminDetailPage extends WebPage
 		    	    	//assayDescDD.setChoices (processTrackingService.allAssayNamesForExpIdInTracking(expID, false));
 		    	    	assayDescDD.setChoices (newAliquotList);
 		    	    	assayDescID = " " ;
+		    	    	
 		    	    	batchHighlightMap = producebatchHighlightMap (glPTD) ;// issue 350
-		    	    	target.add(assayDescDD);
+		    	    	// issue 401
 		    	    	target.add(progressTrackingAdminDetailPage);
+		    	    /////	assayDescDD.setDefaultModel(new Model ("All Assays"));   
+		    	    	assayDescDD.setDefaultModelObject("All Assays");
+		    	          
+		    	    	target.add(assayDescDD);
+		    	    	  
+		    	    	
+		    	    	//target.add(progressTrackingAdminDetailPage);
 		    	    	break;
 		    	    case "updateAssayDesc" :
 		    	    	// issue 333
